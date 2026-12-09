@@ -67,6 +67,7 @@ async function enrich(product: ProductInput) {
 }
 
 export async function processScfJobs(userId?: string, storeIntegrationId?: string) {
+  await db.scfJob.updateMany({where:{status:"RUNNING",startedAt:{lt:new Date(Date.now()-10*60*1000)},...(userId?{userId}:{}),...(storeIntegrationId?{storeIntegrationId}:{})},data:{status:"QUEUED",startedAt:null,availableAt:new Date(),errorCode:"SCF_STALE_JOB_RECOVERED"}});
   const jobs = await db.scfJob.findMany({where:{status:"QUEUED",availableAt:{lte:new Date()},...(userId?{userId}:{}),...(storeIntegrationId?{storeIntegrationId}:{})},orderBy:{createdAt:"asc"},take:MAX_JOBS_PER_RUN});
   let completed=0, failed=0, skipped=0;
   for (const job of jobs) {

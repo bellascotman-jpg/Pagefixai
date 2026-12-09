@@ -32,7 +32,7 @@ describe("SCF profit and inventory firewall",()=>{
  });
  it("suppresses products when unavailable core sizes exceed the configured threshold",()=>{
   const variants=[base.variants[0],{...base.variants[1],availableForSale:false,inventoryQuantity:0},{...base.variants[1],id:"3",title:"Extra Large",selectedOptions:[{name:"Size",value:"XL"}],availableForSale:false,inventoryQuantity:0}];
-  const result=evaluateScfProduct({...base,variants},config,false);
+  const result=evaluateScfProduct({...base,variants},{...config,coreSizes:["M","L","XL"]},false);
   expect(result.status).toBe("SUPPRESSED");
   expect(result.labels).toContain("broken_size_curve");
  });

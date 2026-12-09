@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 
-type ProductInput = { userId: string; storeIntegrationId: string; externalId: string; title: string; description: string | null; vendor: string | null; productType: string | null; variants: unknown };
+export type ProductInput = { userId: string; storeIntegrationId: string; externalId: string; title: string; description: string | null; vendor: string | null; productType: string | null; variants: unknown };
 const MAX_TOKENS_PER_DAY = Math.max(3000, Number(process.env.SCF_DAILY_TOKEN_LIMIT || 30000));
 const MAX_JOBS_PER_RUN = Math.min(2, Math.max(1, Number(process.env.SCF_JOBS_PER_RUN || 2)));
 const MODEL = process.env.SCF_OPENAI_MODEL || "gpt-4.1-mini";
-const fingerprint = (p: ProductInput) => createHash("sha256").update(JSON.stringify(p)).digest("hex");
+export const scfProductFingerprint = (p: ProductInput) => createHash("sha256").update(JSON.stringify(p)).digest("hex");
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const stopWords = new Set(["with","from","that","this","your","their","they","them","into","over","under","and","the","for","are","can","use","used","product","products","suitable","designed"]);
 function groundedClaim(value: unknown, sourceText: string, max: number) {
@@ -61,8 +61,8 @@ async function enrich(product: ProductInput) {
   const hasData = useCases.length > 0 || Object.values(values).some(v => typeof v === "string" && v.length > 0);
   await db.scfEnrichedProduct.upsert({
     where: { storeIntegrationId_productExternalId: {storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId} },
-    create: {userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,sourceFingerprint:fingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
-    update: {sourceFingerprint:fingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?[]:["Source data did not support additional product claims."]},
+    create: {userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
+    update: {sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?[]:["Source data did not support additional product claims."]},
   });
 }
 
@@ -79,7 +79,7 @@ export async function processScfJobs(userId?: string, storeIntegrationId?: strin
       if (!p || p.productStatus !== "ACTIVE") { await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date(),errorCode:"SCF_PRODUCT_NOT_ACTIVE"}}); skipped++; continue; }
       const input: ProductInput = {userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:p.variants};
       const current = await db.scfEnrichedProduct.findUnique({where:{storeIntegrationId_productExternalId:{storeIntegrationId:job.storeIntegrationId,productExternalId:job.productExternalId}}});
-      if (current?.sourceFingerprint === fingerprint(input) && current.status === "COMPLETED") {
+      if (current?.sourceFingerprint === scfProductFingerprint(input) && current.status === "COMPLETED") {
         await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date()}}); skipped++; continue;
       }
       await enrich(input);

@@ -11,6 +11,7 @@ export function verifyFeedToken(token:string, expected:string|null) {
   return a.length===b.length && timingSafeEqual(a,b);
 }
 const httpsUrl = (value:string|null) => Boolean(value && /^https:\/\//i.test(value));
+const cleanGtin = (value:string|null) => { const digits=(value??"").replace(/[ -]/g,""); if(!/^\\d{8,14}$/.test(digits))return ""; const body=digits.slice(0,-1).split("").reverse(); const sum=body.reduce((total,digit,index)=>total+Number(digit)*(index%2===0?3:1),0); return (10-(sum%10))%10===Number(digits.slice(-1))?digits:""; };
 const money = (value:unknown,currency:string|null) => {
   const n=Number(value);
   if (!Number.isFinite(n) || n<=0 || !currency) return null;
@@ -46,7 +47,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
       const variantUrl=new URL(p.productUrl!);
       const variantNumericId=v.id.split("/").pop();
       if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
-      const gtin=v.barcode?v.barcode.replace(/[ -]/g,""):"";
+      const gtin=cleanGtin(v.barcode);
       rows.push({
         item_id:v.id,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
@@ -95,7 +96,7 @@ export async function buildPaidAdsRows(integrationId:string) {
       const variantNumericId=v.id.split("/").pop();
       if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
-      const barcode=v.barcode?v.barcode.replace(/[ -]/g,""):"";
+      const barcode=cleanGtin(v.barcode);
       rows.push({
         id:v.id,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),

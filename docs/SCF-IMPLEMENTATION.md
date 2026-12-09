@@ -39,7 +39,7 @@ The dashboard provides a Shopify Liquid Product/Offer JSON-LD snippet and crawle
 Enrichment uses the server-side OpenAI Responses API only when OPENAI_API_KEY is configured. No API key means no enrichment jobs are queued. The worker records each request in an append-only token ledger. Limits:
 - SCF_OPENAI_MODEL (default gpt-4.1-mini)
 - SCF_DAILY_TOKEN_LIMIT (default 30000 tokens per user per day)
-- SCF_JOBS_PER_RUN (default 5, maximum 10)
+- SCF_JOBS_PER_RUN (default 2, maximum 2)
 
 Generated attributes pass conservative source-term and risky-claim filters. This is not a guarantee of semantic truth; merchants should review generated claims before relying on them in customer-facing descriptions.
 

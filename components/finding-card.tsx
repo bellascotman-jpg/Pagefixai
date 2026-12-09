@@ -20,7 +20,7 @@ export default function FindingCard({ finding }: { finding: Finding; baseUrl?: s
     <h3>{finding.title}</h3>
     <div className="expected-found-grid"><div><span>Expected</span><p>{expectedFor(finding)}</p></div><div><span>Found</span><p>{finding.observation}</p></div></div>
     <p className="finding-why"><strong>Why it matters:</strong> {finding.whyItMatters}</p>
-    <p className="finding-fix"><strong>How to fix:</strong> {finding.recommendation}</p>
+    <div className="finding-suggested-fix"><span>Suggested fix</span><p><strong>How to fix:</strong> {finding.recommendation}</p></div>
     {finding.evidence.length > 0 && <details className="finding-technical"><summary>Technical details · {finding.evidence.length} evidence item(s)</summary>
       {finding.evidence.map((row, index) => <div key={(row.evidence.id || row.evidence.source) + index} className="finding-technical-item"><span>{row.evidence.type.replaceAll("_", " ")} · {row.evidence.location || row.evidence.source}</span><pre>{row.evidence.content}</pre></div>)}
     </details>}

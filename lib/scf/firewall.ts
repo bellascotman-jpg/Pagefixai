@@ -71,7 +71,8 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
     needsReview = true; reasons.push("Variant-level inventory is unavailable for the configured size-curve rule.");
   }
   const slowMoverThreshold = numberOrNull(config.slowMoverUnits30dThreshold) ?? 2;
-  const productAgeDays = product.productCreatedAt ? Math.floor((Date.now() - new Date(product.productCreatedAt).getTime()) / (24 * 60 * 60 * 1000)) : 0;
+  const createdAtMs = product.productCreatedAt instanceof Date ? product.productCreatedAt.getTime() : product.productCreatedAt ? new Date(product.productCreatedAt).getTime() : 0;
+  const productAgeDays = createdAtMs ? Math.floor((Date.now() - createdAtMs) / (24 * 60 * 60 * 1000)) : 0;
   if (productAgeDays >= 30 && product.unitsSold30d !== null && product.unitsSold30d !== undefined && product.unitsSold30d <= slowMoverThreshold) labels.push("slow_mover");
   if (productAgeDays >= 30 && product.daysSinceLastSale !== null && product.daysSinceLastSale !== undefined && product.daysSinceLastSale >= 30) labels.push("slow_mover");
   if (enriched) labels.push("ai_enriched");

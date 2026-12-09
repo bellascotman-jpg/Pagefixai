@@ -285,7 +285,7 @@ export async function runAudit(auditId: string) {
         'Did the crawler receive the complete page?', textEvidence.id);
       await db.finding.create({ data: { auditId, title: notice.title, severity: notice.severity, confidence: 'LOW', effort: notice.effort, priority: notice.priority, buyerQuestion: notice.buyerQuestion, observation: notice.observation, hypothesis: notice.hypothesis, whyItMatters: notice.whyItMatters, recommendation: notice.recommendation, implementationSteps: notice.implementationSteps, evidence: { create: [{ evidenceId: textEvidence.id }] } } });
       const pageUrl = new URL(target);
-      const category = /\\/(products?|items?)\\//i.test(pageUrl.pathname) ? 'Product' : 'Landing Page';
+      const category = /\/(products?|items?)\//i.test(pageUrl.pathname) ? 'Product' : 'Landing Page';
       await db.audit.update({ where: { id: auditId }, data: { status: 'COMPLETED', completedAt: new Date(), category } });
       return { auditId, findings: 1, pageId: pageRecord.id, scanIncomplete: true };
     }
@@ -481,7 +481,7 @@ export async function runAudit(auditId: string) {
     const pageUrl = new URL(target);
     const isProductPage = /\/(products?|items?)\//i.test(pageUrl.pathname) || /add to cart|product details|\bsku\b|in stock/i.test(primary.bodyText);
     const isCategoryPage = /\/(collections?|categories?)\//i.test(pageUrl.pathname);
-    const category = isProductPage ? 'Product' : isCategoryPage ? 'Category' : 'Landing Page';
+      const category = /\/(products?|items?)\//i.test(pageUrl.pathname) ? 'Product' : 'Landing Page';
     await db.audit.update({ where: { id: auditId }, data: { status: 'COMPLETED', completedAt: new Date(), category } });
     return { auditId, findings: findings.length, pageId: pageRecord.id };
   } catch (error) {

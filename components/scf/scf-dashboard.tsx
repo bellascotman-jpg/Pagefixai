@@ -66,7 +66,7 @@ export default function ScfDashboard({integrationId,storeName}:Props){
     <article><span>AD-ELIGIBLE</span><strong>{data?.metrics.eligible??0}</strong><small>Passed all enabled profit checks</small></article>
     <article><span>SUPPRESSED</span><strong>{data?.metrics.suppressed??0}</strong><small>Excluded from paid ads feed only</small></article>
     <article><span>NEEDS REVIEW</span><strong>{data?.metrics.needsReview??0}</strong><small>Missing inputs; not assumed profitable</small></article>
-    <article><span>AI ENRICHED</span><strong>{data?.metrics.enriched??0}</strong><small>Validated catalog enrichment records</small></article>
+    <article><span>APPROVED AI ENRICHMENTS</span><strong>{data?.metrics.enriched??0}</strong><small>Reviewed and enabled for public feeds</small></article>
    </section>
    <section className="scf-panel">
     <div className="scf-section-head"><div><span className="scf-kicker">01 / AUTOMATION</span><h2>Catalog sync & AI enrichment</h2><p>Read-only Shopify import. AI enrichment runs separately in small, rate-limited batches. The sales import reads recent orders only; it does not change orders or customer records.</p></div><div className="scf-actions"><button className="button button-secondary" disabled={Boolean(busy)} onClick={()=>void action("sales")}>{busy==="sales"?"Importing…":"Import 30-day sales"}</button><button className="button button-secondary" disabled={Boolean(busy)} onClick={()=>void action("jobs")}>{busy==="jobs"?"Processing…":"Process enrichment queue"}</button></div></div>

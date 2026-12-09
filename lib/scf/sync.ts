@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { readShopifyCatalog } from "./shopify";
 import { evaluateScfProduct } from "./firewall";
 import { persistScfRuleSet } from "./rules";
+import { scfProductFingerprint } from "./enrichment";
 
 export async function syncScfCatalog(userId: string, integrationId: string, trigger = "manual") {
   const integration = await db.storeIntegration.findFirst({
@@ -26,11 +27,18 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
     } else {
       await db.scfProductSnapshot.updateMany({ where: { userId, storeIntegrationId: integrationId }, data: { productStatus: "DELETED", availability: "out_of_stock", inventoryQuantity: 0, lastSyncedAt: new Date() } });
     }
-    const completedEnrichments = await db.scfEnrichedProduct.findMany({
-      where: { userId, storeIntegrationId: integrationId, status: "COMPLETED" },
-      select: { productExternalId: true },
-    });
-    const enrichedIds = new Set(completedEnrichments.map(item => item.productExternalId));
+    const [existingEnrichments, activeJobs] = await Promise.all([
+      db.scfEnrichedProduct.findMany({
+        where: { userId, storeIntegrationId: integrationId },
+        select: { productExternalId: true, sourceFingerprint: true, status: true },
+      }),
+      db.scfJob.findMany({
+        where: { userId, storeIntegrationId: integrationId, status: { in: ["QUEUED", "RUNNING"] } },
+        select: { productExternalId: true },
+      }),
+    ]);
+    const enrichmentMap = new Map(existingEnrichments.map(item => [item.productExternalId, item]));
+    const activeJobIds = new Set(activeJobs.map(item => item.productExternalId).filter((id): id is string => Boolean(id)));
     const concurrency = 8;
     for (let offset = 0; offset < products.length; offset += concurrency) {
       const batch = products.slice(offset, offset + concurrency);
@@ -48,10 +56,13 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
             inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue,
             rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
         });
-        const decision = evaluateScfProduct(snapshot, config, enrichedIds.has(p.externalId));
+        const enrichmentInput = { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, description: p.description, vendor: p.vendor, productType: p.productType, variants: p.variants };
+        const existingEnrichment = enrichmentMap.get(p.externalId);
+        const needsEnrichment = !existingEnrichment || existingEnrichment.sourceFingerprint !== scfProductFingerprint(enrichmentInput);
+        const decision = evaluateScfProduct(snapshot, config, existingEnrichment?.status === "COMPLETED");
         if (decision.status === "ELIGIBLE") eligible++;
         if (decision.status === "SUPPRESSED") suppressed++;
-        if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY) await db.scfJob.upsert({
+        if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY && needsEnrichment && !activeJobIds.has(p.externalId)) await db.scfJob.upsert({
           where: { storeIntegrationId_productExternalId_jobType_status: { storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT", status: "QUEUED" } },
           create: { userId, storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT" },
           update: { availableAt: new Date(), errorCode: null },

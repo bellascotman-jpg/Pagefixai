@@ -26,29 +26,37 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
     } else {
       await db.scfProductSnapshot.updateMany({ where: { userId, storeIntegrationId: integrationId }, data: { productStatus: "DELETED", availability: "out_of_stock", inventoryQuantity: 0, lastSyncedAt: new Date() } });
     }
-    for (const p of products) {
-      const variantCosts = p.variants.map(v => v.costOfGoods).filter((v): v is string => v !== null);
-      const importedCost = variantCosts.length === p.variants.length && p.variants.length > 0 && p.variants.every(v => v.costCurrency === p.currency) && new Set(variantCosts).size === 1 ? variantCosts[0] : null;
-      const snapshot = await db.scfProductSnapshot.upsert({
-        where: { storeIntegrationId_externalId: { storeIntegrationId: integrationId, externalId: p.externalId } },
-        create: { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, productStatus: p.status,
-          description: p.description, vendor: p.vendor, productType: p.productType, productUrl: p.productUrl,
-          imageUrl: p.imageUrl, price: p.price, currency: p.currency, inventoryQuantity: p.inventoryQuantity,
-          availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue, rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, costOfGoods: importedCost },
-        update: { title: p.title, productStatus: p.status, description: p.description, vendor: p.vendor, productType: p.productType,
-          productUrl: p.productUrl, imageUrl: p.imageUrl, price: p.price, currency: p.currency,
-          inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue,
-          rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
-      });
-      const enriched = await db.scfEnrichedProduct.findUnique({ where: { storeIntegrationId_productExternalId: { storeIntegrationId: integrationId, productExternalId: p.externalId } }, select: { status: true } });
-      const decision = evaluateScfProduct(snapshot, config, enriched?.status === "COMPLETED");
-      if (decision.status === "ELIGIBLE") eligible++;
-      if (decision.status === "SUPPRESSED") suppressed++;
-      if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY) await db.scfJob.upsert({
-        where: { storeIntegrationId_productExternalId_jobType_status: { storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT", status: "QUEUED" } },
-        create: { userId, storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT" },
-        update: { availableAt: new Date(), errorCode: null },
-      });
+    const completedEnrichments = await db.scfEnrichedProduct.findMany({
+      where: { userId, storeIntegrationId: integrationId, status: "COMPLETED" },
+      select: { productExternalId: true },
+    });
+    const enrichedIds = new Set(completedEnrichments.map(item => item.productExternalId));
+    const concurrency = 8;
+    for (let offset = 0; offset < products.length; offset += concurrency) {
+      const batch = products.slice(offset, offset + concurrency);
+      await Promise.all(batch.map(async p => {
+        const variantCosts = p.variants.map(v => v.costOfGoods).filter((v): v is string => v !== null);
+        const importedCost = variantCosts.length === p.variants.length && p.variants.length > 0 && p.variants.every(v => v.costCurrency === p.currency) && new Set(variantCosts).size === 1 ? variantCosts[0] : null;
+        const snapshot = await db.scfProductSnapshot.upsert({
+          where: { storeIntegrationId_externalId: { storeIntegrationId: integrationId, externalId: p.externalId } },
+          create: { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, productStatus: p.status,
+            description: p.description, vendor: p.vendor, productType: p.productType, productUrl: p.productUrl,
+            imageUrl: p.imageUrl, price: p.price, currency: p.currency, inventoryQuantity: p.inventoryQuantity,
+            availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue, rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, costOfGoods: importedCost },
+          update: { title: p.title, productStatus: p.status, description: p.description, vendor: p.vendor, productType: p.productType,
+            productUrl: p.productUrl, imageUrl: p.imageUrl, price: p.price, currency: p.currency,
+            inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue,
+            rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
+        });
+        const decision = evaluateScfProduct(snapshot, config, enrichedIds.has(p.externalId));
+        if (decision.status === "ELIGIBLE") eligible++;
+        if (decision.status === "SUPPRESSED") suppressed++;
+        if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY) await db.scfJob.upsert({
+          where: { storeIntegrationId_productExternalId_jobType_status: { storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT", status: "QUEUED" } },
+          create: { userId, storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT" },
+          update: { availableAt: new Date(), errorCode: null },
+        });
+      }));
     }
     await db.scfFeedSyncLog.update({ where: { id: log.id }, data: { status: "COMPLETED", productsSeen: products.length, productsEligible: eligible, productsSuppressed: suppressed, completedAt: new Date() } });
     return { productsSeen: products.length, productsEligible: eligible, productsSuppressed: suppressed, syncLogId: log.id };

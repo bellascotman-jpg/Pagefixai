@@ -19,14 +19,32 @@ function plainText(html: string | null) {
 }
 
 async function queryShopify<T>(domain: string, token: string, query: string, variables: Record<string, unknown>) {
-  const response = await fetch(`https://${domain}/admin/api/2026-10/graphql.json`, {
-    method: "POST", headers: { "content-type": "application/json", "x-shopify-access-token": token },
-    body: JSON.stringify({ query, variables }), cache: "no-store", signal: AbortSignal.timeout(25000),
-  });
-  if (!response.ok) throw new Error(`SHOPIFY_API_HTTP_${response.status}`);
-  const body = await response.json() as { data?: T; errors?: unknown[] };
-  if (!body.data || body.errors?.length) throw new Error("SHOPIFY_CATALOG_QUERY_FAILED");
-  return body.data;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await fetch("https://" + domain + "/admin/api/2026-10/graphql.json", {
+      method: "POST", headers: { "content-type": "application/json", "x-shopify-access-token": token },
+      body: JSON.stringify({ query, variables }), cache: "no-store", signal: AbortSignal.timeout(25000),
+    });
+    if (response.status === 429) {
+      if (attempt === 3) throw new Error("SHOPIFY_RATE_LIMITED");
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+      continue;
+    }
+    if (!response.ok) throw new Error("SHOPIFY_API_HTTP_" + response.status);
+    const body = await response.json() as { data?: T; errors?: unknown[] };
+    if (body.errors?.length) {
+      const detail = JSON.stringify(body.errors).toLowerCase();
+      if (detail.includes("access denied") || detail.includes("permission")) throw new Error("SHOPIFY_PERMISSION_DENIED");
+      if (detail.includes("throttled") || detail.includes("rate limit")) {
+        if (attempt === 3) throw new Error("SHOPIFY_RATE_LIMITED");
+        await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+        continue;
+      }
+      throw new Error("SHOPIFY_CATALOG_QUERY_FAILED");
+    }
+    if (!body.data) throw new Error("SHOPIFY_CATALOG_QUERY_FAILED");
+    return body.data;
+  }
+  throw new Error("SHOPIFY_RATE_LIMITED");
 }
 
 export async function readShopifyCatalog(integration: { shopDomain: string; encryptedCredentials: string }) {

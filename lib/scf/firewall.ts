@@ -65,7 +65,7 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
       if (coreVariants.some(v => v.inventoryQuantity === null)) { needsReview = true; reasons.push("Inventory quantity is unknown for one or more core-size variants."); }
       const unavailable = coreVariants.filter(v => !v.availableForSale || v.inventoryQuantity === 0).length;
       const percentage = unavailable / coreVariants.length * 100;
-      if (percentage >= sizeThreshold) { reasons.push(`${percentage.toFixed(0)}% of core-size variants are unavailable.`); labels.push("broken_size_curve"); }
+      if (percentage > sizeThreshold) { reasons.push(`${percentage.toFixed(0)}% of core-size variants are unavailable.`); labels.push("broken_size_curve"); }
     }
   } else if (coreSizes.length && !variants.length) {
     needsReview = true; reasons.push("Variant-level inventory is unavailable for the configured size-curve rule.");

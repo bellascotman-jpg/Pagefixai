@@ -12,6 +12,7 @@ export function verifyFeedToken(token:string, expected:string|null) {
   return a.length===b.length && timingSafeEqual(a,b);
 }
 const httpsUrl = (value:string|null) => Boolean(value && /^https:\/\//i.test(value));
+const shopifyNumericId = (value:string) => { const id=value.split("/").pop()??""; return /^\\d+$/.test(id)?id:""; };
 const cleanGtin = (value:string|null) => { const digits=(value??"").replace(/[ -]/g,""); if(!/^\d{8,14}$/.test(digits))return ""; const body=digits.slice(0,-1).split("").reverse(); const sum=body.reduce((total,digit,index)=>total+Number(digit)*(index%2===0?3:1),0); return (10-(sum%10))%10===Number(digits.slice(-1))?digits:""; };
 const money = (value:unknown,currency:string|null) => {
   const n=Number(value);
@@ -41,6 +42,8 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
     const e=candidate?.sourceFingerprint===fingerprint?candidate:undefined;
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
     const description=((p.description||p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
+    const productNumericId=shopifyNumericId(p.externalId);if(!productNumericId)continue;
+    const productNumericId=shopifyNumericId(p.externalId);if(!productNumericId)continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
     const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,barcode:null,imageUrl:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {
@@ -48,12 +51,12 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
       const imageUrl=v.imageUrl??p.imageUrl;if(!imageUrl||!httpsUrl(imageUrl))continue;
       const availability=v.inventoryQuantity===null?"unknown":v.inventoryQuantity>0&&v.availableForSale?"in_stock":v.availableForSale?"unknown":"out_of_stock";
       const variantUrl=new URL(p.productUrl!);
-      const variantNumericId=v.id.split("/").pop();
-      if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
+      const variantNumericId=shopifyNumericId(v.id);if(!variantNumericId)continue;
+      if(variants.length)variantUrl.searchParams.set("variant",variantNumericId);
       const gtin=cleanGtin(v.barcode);
       if(!gtin)continue;
       rows.push({
-        item_id:v.id,
+        item_id:variantNumericId,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
         description,
         url:variantUrl.toString(),
@@ -65,7 +68,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         price,
         target_countries:config.targetCountries,
         store_country:config.storeCountry!,
-        group_id:p.externalId,
+        group_id:productNumericId,
         listing_has_variations:variants.length>1,
         item_group_title:variants.length?p.title.slice(0,150):undefined,
         variant_dict:variants.length?options(v):undefined,
@@ -99,13 +102,13 @@ export async function buildPaidAdsRows(integrationId:string) {
       const imageUrl=v.imageUrl??p.imageUrl;
       if(!price||!imageUrl||!httpsUrl(imageUrl))continue;
       const variantUrl=new URL(p.productUrl);
-      const variantNumericId=v.id.split("/").pop();
-      if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
+      const variantNumericId=shopifyNumericId(v.id);if(!variantNumericId)continue;
+      if(variants.length)variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
       const barcode=cleanGtin(v.barcode);
       if(!barcode)continue;
       rows.push({
-        id:v.id,
+        id:variantNumericId,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
         description:(p.description||p.title).slice(0,5000),
         url:variantUrl.toString(),
@@ -113,7 +116,7 @@ export async function buildPaidAdsRows(integrationId:string) {
         price,
         availability:"in_stock",
         brand:p.vendor.slice(0,70),
-        item_group_id:p.externalId,
+        item_group_id:productNumericId,
         product_type:p.productType??"",
         gtin:barcode,
         size:optionMap.size??"",

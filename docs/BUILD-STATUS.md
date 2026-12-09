@@ -1,14 +1,29 @@
-# PageFix AI — Build and Verification Status
+# PageFixerAI — Build and Verification Status
 
-The full product scope and acceptance criteria live in [PRODUCT-ROADMAP.md](./PRODUCT-ROADMAP.md). That roadmap is the source of truth for every phase.
+The product scope and acceptance criteria live in [PRODUCT-ROADMAP.md](./PRODUCT-ROADMAP.md).
 
-## Current development state
+## Current release checkpoint — 2026-12-09
 
-- Repository: `bellascotman-jpg/Pagefixai`
-- Working branch: `build/pagefix-product-strategy`
-- Review: draft PR #7 against `main`
-- Production: `main` and the production deployment must remain unchanged until release checks pass.
-- Current scope: Phase 5 — Retention, SaaS Onboarding and Churn Intelligence.
+- Product name: **PageFixerAI**. The existing GitHub repository slug and Vercel project/domain are intentionally retained to avoid breaking existing links.
+- Repository: `bellascotman-jpg/Pagefixai`; production branch: `main`.
+- Latest inspected production commit: `b9bebfc5d7a313bbaa913002b29f2b817fe9f9ab` (2026-11-27). Its GitHub Actions CI run `45970297705` completed successfully.
+- Historical PR #7 (seller intelligence) and PR #10 (AI reliability) are merged. The old status note describing PR #7 as a draft is obsolete.
+- Current rebrand work is isolated in `release/pagefixerai-brand`, PR #43. It updates the shared brand lockup, public metadata, landing copy, package name, README, product roadmap and AI analyst identity. Production `main` has not been changed by this rebrand.
+- Phase status: Phases 1–5 are recorded as CI-verified; Phase 6 (Fix Center workflow) is partial; Phase 7 (competitor intelligence) is planned; Phase 8 (reports/agency workflows) and Phase 9 (accounts/billing/admin) have foundations but require production verification; Phase 10 AI hardening was merged, but live provider credentials and production configuration remain unverified.
+- AI implementation currently calls the OpenAI Responses API directly. `AI_PROVIDER_KEY` is not provider-agnostic despite its name. Do not configure a Groq/Gemini key there and expect it to work until a real provider adapter is implemented. Deterministic findings remain available when optional AI is not configured.
+- Vercel reports the latest production deployment as READY. The project also reports SSO deployment protection enabled for all deployments except custom domains; the only attached project domain currently listed is `pagefixai.vercel.app`. Public, logged-out customer access must be tested and the protection configuration resolved before public launch.
+- Billing provider is configured as Paddle sandbox in the Vercel project metadata; production payment credentials and end-to-end paid entitlement activation have not been verified.
+- Do not run destructive schema synchronization against production. Preserve audit history, founder access, entitlements and existing pricing.
+
+## Immediate release order
+
+1. Complete and pass the PageFixerAI rebrand PR checks.
+2. Fix the AI provider abstraction or explicitly launch with deterministic evidence-based audits and no AI claims.
+3. Complete Fix Center and finding-specific recheck verification.
+4. Verify payment webhooks, subscription entitlements and email delivery in an isolated environment.
+5. Verify public logged-out access, production environment configuration, SSRF protections, tenant isolation, limits and recovery.
+6. Run the full customer journey on a safe preview database, then approve a controlled production release.
+7. Recruit the first five beta stores and validate real reports before expanding scope.
 
 ## Phase 1 — latest confirmed verification
 

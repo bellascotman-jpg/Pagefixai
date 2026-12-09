@@ -57,7 +57,8 @@ export async function processScfJobs(userId?: string, storeIntegrationId?: strin
   const jobs = await db.scfJob.findMany({where:{status:"QUEUED",availableAt:{lte:new Date()},...(userId?{userId}:{}),...(storeIntegrationId?{storeIntegrationId}:{})},orderBy:{createdAt:"asc"},take:MAX_JOBS_PER_RUN});
   let completed=0, failed=0, skipped=0;
   for (const job of jobs) {
-    await db.scfJob.update({where:{id:job.id},data:{status:"RUNNING",startedAt:new Date(),attempts:{increment:1}}});
+    const claimed = await db.scfJob.updateMany({where:{id:job.id,status:"QUEUED"},data:{status:"RUNNING",startedAt:new Date(),attempts:{increment:1}}});
+    if (!claimed.count) continue;
     try {
       if (job.jobType !== "ENRICH_PRODUCT" || !job.productExternalId) throw new Error("SCF_JOB_TYPE_UNSUPPORTED");
       const p = await db.scfProductSnapshot.findFirst({where:{userId:job.userId,storeIntegrationId:job.storeIntegrationId,externalId:job.productExternalId}});

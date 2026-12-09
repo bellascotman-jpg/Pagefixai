@@ -7,7 +7,8 @@ const base={price:100,currency:"USD",costOfGoods:50,shippingCost:10,returnRatePe
 ]};
 describe("SCF profit and inventory firewall",()=>{
  it("requires verified financial inputs before approving ads",()=>{
-  const result=evaluateScfProduct({...base,costOfGoods:null},config,false);
+  const unknownCosts=base.variants.map(v=>({...v,costOfGoods:null,costCurrency:null}));
+  const result=evaluateScfProduct({...base,costOfGoods:null,variants:unknownCosts},config,false);
   expect(result.status).toBe("NEEDS_REVIEW");
   expect(result.eligible).toBe(false);
  });

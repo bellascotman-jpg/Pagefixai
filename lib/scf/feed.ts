@@ -58,7 +58,7 @@ export async function buildPaidAdsRows(integrationId:string) {
     if(!decision.eligible) continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
     if(variants.length && variants.every(v=>!v.availableForSale || v.inventoryQuantity===0)) continue;
-    rows.push({id:p.externalId,title:p.title,description:p.description,url:p.productUrl,image_url:p.imageUrl,price:money(p.price,p.currency),availability:p.availability,custom_labels:decision.labels,margin_percent:decision.marginPercent});
+    rows.push({id:p.externalId,title:p.title,description:p.description,url:p.productUrl,image_url:p.imageUrl,price:money(p.price,p.currency),availability:p.availability,custom_labels:decision.labels,custom_label_0:decision.labels[0]??"",custom_label_1:decision.labels[1]??"",custom_label_2:decision.labels[2]??"",custom_label_3:decision.labels[3]??"",custom_label_4:decision.labels[4]??"",margin_percent:decision.marginPercent});
   }
   return rows;
 }

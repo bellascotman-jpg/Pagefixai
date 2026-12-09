@@ -102,6 +102,7 @@ export async function buildPaidAdsRows(integrationId:string) {
       if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
       const barcode=cleanGtin(v.barcode);
+      if(!barcode)continue;
       rows.push({
         id:v.id,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),

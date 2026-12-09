@@ -1,0 +1,73 @@
+import { decryptCredentials } from "@/lib/store-integrations/crypto";
+import { validateAuditUrl } from "@/lib/audit/ssrf";
+import type { ScfProduct, ScfVariant } from "./types";
+
+type ShopifyPage = { products: { nodes: Array<{
+  id: string; title: string; descriptionHtml: string | null; vendor: string | null; productType: string | null;
+  onlineStoreUrl: string | null; totalInventory: number | null; featuredImage: { url: string } | null;
+  priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } | null;
+  variants: { nodes: Array<{ id: string; title: string; sku: string | null; price: string;
+    inventoryQuantity: number | null; availableForSale: boolean; selectedOptions: { name: string; value: string }[];
+    inventoryItem: { unitCost: { amount: string; currencyCode: string } | null } | null;
+  }> };
+}>; pageInfo: { hasNextPage: boolean; endCursor: string | null } } };
+
+function plainText(html: string | null) {
+  return (html ?? "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim().slice(0, 5000);
+}
+
+async function queryShopify<T>(domain: string, token: string, query: string, variables: Record<string, unknown>) {
+  const response = await fetch(`https://${domain}/admin/api/2026-10/graphql.json`, {
+    method: "POST", headers: { "content-type": "application/json", "x-shopify-access-token": token },
+    body: JSON.stringify({ query, variables }), cache: "no-store", signal: AbortSignal.timeout(25000),
+  });
+  if (!response.ok) throw new Error(`SHOPIFY_API_HTTP_${response.status}`);
+  const body = await response.json() as { data?: T; errors?: unknown[] };
+  if (!body.data || body.errors?.length) throw new Error("SHOPIFY_CATALOG_QUERY_FAILED");
+  return body.data;
+}
+
+export async function readShopifyCatalog(integration: { shopDomain: string; encryptedCredentials: string }) {
+  const credentials = decryptCredentials<{ accessToken?: string }>(integration.encryptedCredentials);
+  if (!credentials.accessToken) throw new Error("SHOPIFY_ACCESS_TOKEN_MISSING");
+  await validateAuditUrl(`https://${integration.shopDomain}`);
+  const products: ScfProduct[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 10; page++) {
+    const data = await queryShopify<ShopifyPage>(integration.shopDomain, credentials.accessToken,
+      `query ScfCatalog($after: String) {
+        products(first: 100, after: $after) {
+          nodes { id title descriptionHtml vendor productType onlineStoreUrl totalInventory
+            featuredImage { url } priceRangeV2 { minVariantPrice { amount currencyCode } }
+            variants(first: 100) { nodes { id title sku price inventoryQuantity availableForSale selectedOptions { name value }
+              inventoryItem { unitCost { amount currencyCode } } } }
+          }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`, { after: cursor });
+    for (const p of data.products.nodes) {
+      const variants: ScfVariant[] = p.variants.nodes.map(v => ({
+        id: v.id, title: v.title, sku: v.sku, price: v.price || null,
+        inventoryQuantity: v.inventoryQuantity, availableForSale: Boolean(v.availableForSale),
+        selectedOptions: v.selectedOptions, costOfGoods: v.inventoryItem?.unitCost?.amount ?? null,
+      }));
+      const currency = p.priceRangeV2?.minVariantPrice.currencyCode ?? null;
+      const price = p.priceRangeV2?.minVariantPrice.amount ?? null;
+      const inventory = p.totalInventory;
+      products.push({
+        externalId: p.id, title: p.title, description: plainText(p.descriptionHtml), vendor: p.vendor,
+        productType: p.productType, productUrl: p.onlineStoreUrl, imageUrl: p.featuredImage?.url ?? null,
+        price, currency, inventoryQuantity: inventory,
+        availability: inventory === null ? "unknown" : inventory > 0 ? "in_stock" : "out_of_stock",
+        variants, rawData: p,
+      });
+    }
+    if (!data.products.pageInfo.hasNextPage) break;
+    cursor = data.products.pageInfo.endCursor;
+    if (!cursor) throw new Error("SHOPIFY_CATALOG_CURSOR_MISSING");
+    if (page === 9) throw new Error("SHOPIFY_CATALOG_PAGE_LIMIT_REACHED");
+  }
+  return products;
+}

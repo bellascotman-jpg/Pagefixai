@@ -33,7 +33,7 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
       const decision = evaluateScfProduct(snapshot, config, enriched?.status === "COMPLETED");
       if (decision.status === "ELIGIBLE") eligible++;
       if (decision.status === "SUPPRESSED") suppressed++;
-      await db.scfJob.upsert({
+      if (process.env.OPENAI_API_KEY) await db.scfJob.upsert({
         where: { storeIntegrationId_productExternalId_jobType_status: { storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT", status: "QUEUED" } },
         create: { userId, storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT" },
         update: { availableAt: new Date(), errorCode: null },

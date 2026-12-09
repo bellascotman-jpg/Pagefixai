@@ -30,7 +30,7 @@ Feed routes require the generated feed token. Store only the token hash in the d
 
 ## AI discovery caveats
 
-A hosted feed is not an automatic listing or ranking guarantee. ChatGPT merchant feed submission requires merchant identity verification and platform onboarding/eligibility. Google Search merchant-listing eligibility requires valid product pages and structured data; Merchant Center is a separate merchant workflow. Claude and other assistants rely on their own web search, crawl and fetch policies. llms.txt is supplementary guidance, not a universal indexing API.
+A hosted feed is not an automatic listing or ranking guarantee. ChatGPT merchant feed submission requires merchant identity verification and platform onboarding/eligibility. OpenAI’s current standard file-upload documentation is US-focused; non-US merchants must confirm market/currency eligibility with OpenAI before relying on the generated JSONL feed. Google Search merchant-listing eligibility requires valid product pages and structured data; Merchant Center is a separate merchant workflow. Claude and other assistants rely on their own web search, crawl and fetch policies. llms.txt is supplementary guidance, not a universal indexing API.
 
 The dashboard provides a Shopify Liquid Product/Offer JSON-LD snippet and crawler allow guidance. The merchant must install and validate the snippet in the storefront theme, ensure robots/CDN rules allow public product pages, and submit feeds through platform-specific merchant tools where available.
 

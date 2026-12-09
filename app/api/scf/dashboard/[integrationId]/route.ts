@@ -61,7 +61,7 @@ export async function POST(request:Request,{params}:{params:Promise<{integration
  }
  if(body.action==="sync-sales"){
   try{return NextResponse.json({ok:true,...await syncScfSalesMetrics(user.id,integrationId)});}
-  catch(error){const code=error instanceof Error?error.message:"SCF_ORDER_METRICS_FAILED";const message=code==="SHOPIFY_PERMISSION_DENIED"?"Shopify order access is not enabled. Reconnect with read_orders permission, then retry.":code==="SHOPIFY_RATE_LIMITED"?"Shopify is temporarily throttling order reads. Wait a minute and retry.":"Could not import order metrics. Confirm read_orders access and retry.";return NextResponse.json({error:code,message},{status:502});}
+  catch(error){const code=error instanceof Error?error.message:"SCF_ORDER_METRICS_FAILED";const message=code==="SHOPIFY_PERMISSION_DENIED"?"Shopify order access is not enabled. Reconnect with read_orders permission, then retry.":code==="SHOPIFY_RATE_LIMITED"?"Shopify is temporarily throttling order reads. Wait a minute and retry.":code==="SHOPIFY_ORDER_PAGE_LIMIT_REACHED"||code==="SHOPIFY_ORDER_LINE_ITEM_LIMIT_REACHED"?"This store has more recent order data than the current safe import limit. Narrow the date range or request a larger batch implementation.":"Could not import order metrics. Confirm read_orders access and retry.";return NextResponse.json({error:code,message},{status:502});}
  }
  if(body.action==="process-jobs")return NextResponse.json({ok:true,...await processScfJobs(user.id,integrationId)});
  return NextResponse.json({error:"UNKNOWN_ACTION"},{status:400});

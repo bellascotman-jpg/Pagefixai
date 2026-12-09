@@ -44,6 +44,7 @@ const groups: Group[] = [
     { href: '/dashboard/referrals', label: 'Referrals & affiliate', icon: 'gift' },
     { href: '/dashboard/intelligence/workspaces', label: 'Seller & agency workspaces', icon: 'briefcase' },
     { href: '/dashboard/intelligence/integrations', label: 'Integrations', icon: 'plug' },
+    { href: '/dashboard/commerce-feed-firewall', label: 'AI Commerce Feed & Firewall', icon: 'package' },
   ]},
 ];
 

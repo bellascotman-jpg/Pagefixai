@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyFeedToken,buildDiscoveryRows } from "@/lib/scf/feed";
 export const runtime="nodejs";

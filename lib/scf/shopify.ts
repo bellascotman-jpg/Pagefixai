@@ -22,7 +22,7 @@ async function queryShopify<T>(domain: string, token: string, query: string, var
   for (let attempt = 0; attempt < 4; attempt++) {
     const response = await fetch("https://" + domain + "/admin/api/2026-10/graphql.json", {
       method: "POST", headers: { "content-type": "application/json", "x-shopify-access-token": token },
-      body: JSON.stringify({ query, variables }), cache: "no-store", signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({ query, variables }), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(25000),
     });
     if (response.status === 429) {
       if (attempt === 3) throw new Error("SHOPIFY_RATE_LIMITED");

@@ -32,11 +32,12 @@ async function loadContext(integrationId:string) {
 }
 const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
 
-export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRow[]> {
+export async function buildDiscoveryRows(integrationId:string,openAiStandardUpload=false):Promise<ScfFeedRow[]> {
   const {config,products,integration,enriched}=await loadContext(integrationId);
+  if(openAiStandardUpload&&config.storeCountry!=="US")throw new Error("SCF_OPENAI_STANDARD_UPLOAD_US_ONLY");
   const rows:ScfFeedRow[]=[];
   for(const p of products) {
-    if(p.productStatus!=="ACTIVE" || !p.vendor || !p.productUrl || !httpsUrl(p.productUrl) || !p.price || !p.currency) continue;
+    if(p.productStatus!=="ACTIVE" || !p.vendor || !p.productUrl || !httpsUrl(p.productUrl) || !p.price || !p.currency || (openAiStandardUpload&&p.currency!=="USD")) continue;
     const candidate=enriched.get(p.externalId);
     const fingerprint=scfProductFingerprint({userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:scfEnrichmentVariants(p.variants)});
     const e=candidate?.sourceFingerprint===fingerprint?candidate:undefined;
@@ -66,8 +67,8 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         image_url:imageUrl,
         availability,
         price,
-        target_countries:config.targetCountries,
-        store_country:config.storeCountry!,
+        target_countries:openAiStandardUpload?["US"]:config.targetCountries,
+        store_country:openAiStandardUpload?"US":config.storeCountry!,
         group_id:productNumericId,
         listing_has_variations:variants.length>1,
         item_group_title:variants.length?p.title.slice(0,150):undefined,

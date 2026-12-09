@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 
 type ProductInput = { userId: string; storeIntegrationId: string; externalId: string; title: string; description: string | null; vendor: string | null; productType: string | null; variants: unknown };
 const MAX_TOKENS_PER_DAY = Math.max(3000, Number(process.env.SCF_DAILY_TOKEN_LIMIT || 30000));
-const MAX_JOBS_PER_RUN = Math.min(10, Math.max(1, Number(process.env.SCF_JOBS_PER_RUN || 5)));
+const MAX_JOBS_PER_RUN = Math.min(2, Math.max(1, Number(process.env.SCF_JOBS_PER_RUN || 2)));
 const MODEL = process.env.SCF_OPENAI_MODEL || "gpt-4.1-mini";
 const fingerprint = (p: ProductInput) => createHash("sha256").update(JSON.stringify(p)).digest("hex");
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";

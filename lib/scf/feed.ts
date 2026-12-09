@@ -33,25 +33,43 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
   const {config,products,integration,enriched}=await loadContext(integrationId);
   const rows:ScfFeedRow[]=[];
   for(const p of products) {
-    if(p.productStatus!=="ACTIVE") continue;
-    if(!p.productUrl || !httpsUrl(p.productUrl) || !p.imageUrl || !httpsUrl(p.imageUrl) || !p.price || !p.currency) continue;
+    if(p.productStatus!=="ACTIVE" || !p.vendor || !p.productUrl || !httpsUrl(p.productUrl) || !p.price || !p.currency) continue;
     const e=enriched.get(p.externalId);
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
-    const description=((p.description || p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
-    const variants=Array.isArray(p.variants) ? p.variants as unknown as ScfVariant[] : [];
-    const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,barcode:null,imageUrl:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
+    const description=((p.description||p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
+    const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
+    const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,barcode:null,imageUrl:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {
-      const price=money(v.price ?? p.price,p.currency); if(!price) continue;
+      const price=money(v.price??p.price,p.currency);if(!price)continue;
       const imageUrl=v.imageUrl??p.imageUrl;if(!imageUrl||!httpsUrl(imageUrl))continue;
-      const availability=v.inventoryQuantity===null ? "unknown" : v.inventoryQuantity>0 && v.availableForSale ? "in_stock" : v.availableForSale ? "unknown" : "out_of_stock";
+      const availability=v.inventoryQuantity===null?"unknown":v.inventoryQuantity>0&&v.availableForSale?"in_stock":v.availableForSale?"unknown":"out_of_stock";
+      const variantUrl=new URL(p.productUrl);
+      const variantNumericId=v.id.split("/").pop();
+      if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
+      const gtin=v.barcode?v.barcode.replace(/[ -]/g,""):"";
       rows.push({
-        item_id:v.id,title:variants.length ? p.title+" - "+v.title : p.title,description,url:p.productUrl!,
-        brand:p.vendor,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
-        target_countries:config.targetCountries,store_country:config.storeCountry!,group_id:p.externalId,
-        listing_has_variations:variants.length>1,item_group_title:variants.length?p.title:undefined,variant_dict:variants.length?options(v):undefined,
-        size:v.selectedOptions.find(o=>o.name.toLowerCase()==="size")?.value,color:v.selectedOptions.find(o=>o.name.toLowerCase()==="color")?.value,
-        gtin:v.barcode && /^\\d{8,14}$/.test(v.barcode.replace(/[ -]/g,"")) ? v.barcode.replace(/[ -]/g,"") : undefined,
-        is_eligible_search:true,is_eligible_checkout:false,custom_label_0:e?"ai_enriched":undefined,
+        item_id:v.id,
+        title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
+        description,
+        url:variantUrl.toString(),
+        brand:p.vendor.slice(0,70),
+        seller_name:config.storeName.slice(0,70),
+        seller_url:config.sellerUrl??("https://"+integration.shopDomain),
+        image_url:imageUrl,
+        availability,
+        price,
+        target_countries:config.targetCountries,
+        store_country:config.storeCountry!,
+        group_id:p.externalId,
+        listing_has_variations:variants.length>1,
+        item_group_title:variants.length?p.title.slice(0,150):undefined,
+        variant_dict:variants.length?options(v):undefined,
+        size:v.selectedOptions.find(o=>o.name.toLowerCase()==="size")?.value,
+        color:v.selectedOptions.find(o=>o.name.toLowerCase()==="color")?.value,
+        gtin:/^\d{8,14}$/.test(gtin)?gtin:undefined,
+        is_eligible_search:true,
+        is_eligible_checkout:false,
+        custom_label_0:e?"ai_enriched":undefined,
       });
     }
   }
@@ -62,34 +80,48 @@ export async function buildPaidAdsRows(integrationId:string) {
   const {config,products,enriched}=await loadContext(integrationId);
   const rows=[];
   for(const p of products) {
-    if(p.productStatus!=="ACTIVE" || !p.vendor || !p.productUrl || !httpsUrl(p.productUrl)) continue;
+    if(p.productStatus!=="ACTIVE"||!p.vendor||!p.productUrl||!httpsUrl(p.productUrl))continue;
     const e=enriched.get(p.externalId);
     const decision=evaluateScfProduct(p,config,e?.status==="COMPLETED");
-    if(!decision.eligible) continue;
+    if(!decision.eligible)continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
-    const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,price:String(p.price??""),inventoryQuantity:p.inventoryQuantity,availableForSale:true,selectedOptions:[],costOfGoods:null,costCurrency:null}];
+    const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,barcode:null,imageUrl:null,price:String(p.price??""),inventoryQuantity:p.inventoryQuantity,availableForSale:true,selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {
-      if(v.inventoryQuantity===null || v.inventoryQuantity<=0 || !v.availableForSale) continue;
+      if(v.inventoryQuantity===null||v.inventoryQuantity<=0||!v.availableForSale)continue;
       const price=money(v.price??p.price,p.currency);
       const imageUrl=v.imageUrl??p.imageUrl;
-      if(!price || !imageUrl || !httpsUrl(imageUrl)) continue;
-      const variantUrl=new URL(p.productUrl!);
+      if(!price||!imageUrl||!httpsUrl(imageUrl))continue;
+      const variantUrl=new URL(p.productUrl);
       const variantNumericId=v.id.split("/").pop();
-      if(variants.length && variantNumericId) variantUrl.searchParams.set("variant",variantNumericId);
+      if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
+      const barcode=v.barcode?v.barcode.replace(/[ -]/g,""):"";
       rows.push({
-        id:v.id,title:variants.length?p.title+" - "+v.title:p.title,description:p.description||p.title,
-        url:variantUrl.toString(),image_url:imageUrl,price,availability:"in_stock",brand:p.vendor,
-        item_group_id:p.externalId,size:optionMap.size??"",color:optionMap.color??"",product_type:p.productType??"",gtin:v.barcode&&/^\\d{8,14}$/.test(v.barcode.replace(/[ -]/g,""))?v.barcode.replace(/[ -]/g,""):"",
-        custom_labels:decision.labels,custom_label_0:decision.labels[0]??"",custom_label_1:decision.labels[1]??"",
-        custom_label_2:decision.labels[2]??"",custom_label_3:decision.labels[3]??"",custom_label_4:decision.labels[4]??"",
+        id:v.id,
+        title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
+        description:(p.description||p.title).slice(0,5000),
+        url:variantUrl.toString(),
+        image_url:imageUrl,
+        price,
+        availability:"in_stock",
+        brand:p.vendor.slice(0,70),
+        item_group_id:p.externalId,
+        product_type:p.productType??"",
+        gtin:/^\d{8,14}$/.test(barcode)?barcode:"",
+        size:optionMap.size??"",
+        color:optionMap.color??"",
+        custom_labels:decision.labels,
+        custom_label_0:decision.labels[0]??"",
+        custom_label_1:decision.labels[1]??"",
+        custom_label_2:decision.labels[2]??"",
+        custom_label_3:decision.labels[3]??"",
+        custom_label_4:decision.labels[4]??"",
         margin_percent:decision.marginPercent,
       });
     }
   }
   return rows;
 }
-
 export async function toGoogleShoppingXml(integrationId:string) {
   const {config,integration}=await loadContext(integrationId);
   const rows=await buildPaidAdsRows(integrationId);

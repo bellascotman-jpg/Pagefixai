@@ -4,14 +4,14 @@
 
 SCF is an additive module. Its data lives in the Scf-prefixed Prisma models and PostgreSQL tables. It uses the existing authenticated Shopify connection only as a read-only source. It does not modify storefront products, product publication state, inventory, existing integration credentials, audit records, billing, authentication, or existing webhooks.
 
-The Shopify dashboard connection must be active and have product and inventory read access. SCF separately snapshots product variants, availability, and unit costs. The initial connector is Shopify-only; WooCommerce is not enabled by this module yet.
+The Shopify dashboard connection must be active and have product and inventory read access. SCF separately snapshots product variants, availability, and unit costs. The optional 30-day sales-velocity import requires read_orders access and reads order line items only; it does not modify orders or customer records. Return-rate and shipping inputs remain merchant-provided because refunds are not treated as confirmed product returns. The initial connector is Shopify-only; WooCommerce is not enabled by this module yet.
 
 ## Module operations
 
 1. Open Dashboard → AI Commerce Feed & Firewall.
 2. Sync the connected Shopify catalog.
 3. Configure the merchant's store country, target markets, core sizes, and thresholds.
-4. Enter missing COGS, shipping, returns, and optional 30-day sales velocity data.
+4. Import 30-day sales velocity with read_orders access, then enter missing COGS, shipping and return-rate data.
 5. Review the firewall decisions.
 6. Generate a feed token and copy the hosted feed URLs.
 

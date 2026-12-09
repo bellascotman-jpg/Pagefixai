@@ -59,7 +59,8 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
         const enrichmentInput = { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, description: p.description, vendor: p.vendor, productType: p.productType, variants: scfEnrichmentVariants(p.variants) };
         const existingEnrichment = enrichmentMap.get(p.externalId);
         const needsEnrichment = !existingEnrichment || existingEnrichment.sourceFingerprint !== scfProductFingerprint(enrichmentInput);
-        const decision = evaluateScfProduct(snapshot, config, existingEnrichment?.status === "COMPLETED" && existingEnrichment.approvedForFeeds);
+        if (existingEnrichment?.approvedForFeeds && needsEnrichment) await db.scfEnrichedProduct.updateMany({where:{userId,storeIntegrationId:integrationId,productExternalId:p.externalId},data:{approvedForFeeds:false,approvedAt:null}});
+        const decision = evaluateScfProduct(snapshot, config, existingEnrichment?.status === "COMPLETED" && existingEnrichment.approvedForFeeds && !needsEnrichment);
         if (decision.status === "ELIGIBLE") eligible++;
         if (decision.status === "SUPPRESSED") suppressed++;
         if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY && needsEnrichment && !activeJobIds.has(p.externalId)) await db.scfJob.upsert({

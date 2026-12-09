@@ -19,6 +19,7 @@ const money = (value:unknown,currency:string|null) => {
 async function loadContext(integrationId:string) {
   const config=await db.scfFeedConfig.findUnique({where:{storeIntegrationId:integrationId}});
   if(!config || !config.feedEnabled) throw new Error("SCF_FEED_NOT_ENABLED");
+  if(["unknown","null","n/a","my store"].includes(config.storeName.trim().toLowerCase())) throw new Error("SCF_MERCHANT_NAME_REQUIRED");
   if(!config.storeCountry || !config.targetCountries.length) throw new Error("SCF_FEED_GEO_SETTINGS_REQUIRED");
   const integration=await db.storeIntegration.findUnique({where:{id:integrationId},select:{shopDomain:true}});
   if(!integration)throw new Error("SCF_STORE_NOT_FOUND");

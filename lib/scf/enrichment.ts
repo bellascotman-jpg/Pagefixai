@@ -80,7 +80,7 @@ async function enrich(product: ProductInput) {
   await db.scfEnrichedProduct.upsert({
     where: { storeIntegrationId_productExternalId: {storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId} },
     create: {userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
-    update: {sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
+    update: {sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",approvedForFeeds:false,approvedAt:null,model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
   });
 }
 

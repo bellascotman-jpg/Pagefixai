@@ -18,7 +18,7 @@ function plainText(html: string | null) {
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim().slice(0, 5000);
 }
 
-async function queryShopify<T>(domain: string, token: string, query: string, variables: Record<string, unknown>) {
+export async function queryShopify<T>(domain: string, token: string, query: string, variables: Record<string, unknown>) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const response = await fetch("https://" + domain + "/admin/api/2026-10/graphql.json", {
       method: "POST", headers: { "content-type": "application/json", "x-shopify-access-token": token },
@@ -103,4 +103,50 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   return products;
+}
+
+
+export async function readShopifySalesMetrics(integration: { shopDomain: string; encryptedCredentials: string }) {
+  const credentials = decryptCredentials<{ accessToken?: string }>(integration.encryptedCredentials);
+  if (!credentials.accessToken) throw new Error("SHOPIFY_ACCESS_TOKEN_MISSING");
+  await validateAuditUrl("https://" + integration.shopDomain);
+  const now = new Date();
+  const since30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const since90 = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+  const search = "created_at:>=" + since90.toISOString().slice(0,10) + " status:any";
+  type OrdersPage = { orders: { nodes: Array<{
+    id: string; createdAt: string; cancelledAt: string | null;
+    lineItems: { nodes: Array<{ product: { id: string } | null; quantity: number }>; pageInfo: { hasNextPage: boolean } };
+  }>; pageInfo: { hasNextPage: boolean; endCursor: string | null } } };
+  const metrics = new Map<string,{unitsSold30d:number;lastSaleAt:Date|null}>();
+  let cursor: string | null = null;
+  let ordersSeen = 0;
+  for (let page = 0; page < 40; page++) {
+    const data: OrdersPage = await queryShopify<OrdersPage>(integration.shopDomain, credentials.accessToken,
+      "query ScfOrderMetrics($after: String, $search: String!) { orders(first: 25, after: $after, query: $search) { nodes { id createdAt cancelledAt lineItems(first: 25) { nodes { product { id } quantity } pageInfo { hasNextPage } } } pageInfo { hasNextPage endCursor } } }",
+      { after: cursor, search });
+    for (const order of data.orders.nodes) {
+      ordersSeen++;
+      if (order.cancelledAt) continue;
+      const createdAt = new Date(order.createdAt);
+      for (const line of order.lineItems.nodes) {
+        if (!line.product?.id) continue;
+        const current = metrics.get(line.product.id) ?? { unitsSold30d: 0, lastSaleAt: null };
+        if (createdAt >= since30) current.unitsSold30d += line.quantity;
+        if (!current.lastSaleAt || createdAt > current.lastSaleAt) current.lastSaleAt = createdAt;
+        metrics.set(line.product.id,current);
+      }
+      if (order.lineItems.pageInfo.hasNextPage) throw new Error("SHOPIFY_ORDER_LINE_ITEM_LIMIT_REACHED");
+    }
+    if (!data.orders.pageInfo.hasNextPage) break;
+    cursor = data.orders.pageInfo.endCursor;
+    if (!cursor) throw new Error("SHOPIFY_ORDER_CURSOR_MISSING");
+    if (page === 39) throw new Error("SHOPIFY_ORDER_PAGE_LIMIT_REACHED");
+    await new Promise(resolve => setTimeout(resolve,250));
+  }
+  const rows = new Map<string,{unitsSold30d:number;daysSinceLastSale:number}>();
+  for (const [productId,value] of metrics) {
+    rows.set(productId,{unitsSold30d:value.unitsSold30d,daysSinceLastSale:value.lastSaleAt?Math.floor((now.getTime()-value.lastSaleAt.getTime())/(24*60*60*1000)):90});
+  }
+  return { metrics: rows, ordersSeen, windowDays: 30 };
 }

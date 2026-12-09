@@ -51,7 +51,7 @@ async function enrich(product: ProductInput) {
       model: MODEL, store: false, max_output_tokens: 900,
       input: [
         { role: "system", content: "You are a factual commerce catalog enrichment engine. Use only facts explicitly present in supplied product data. Do not infer medical, safety, compatibility, material, performance, size, sustainability, origin, certification, or warranty claims. If unsupported, return an empty string or empty list. Never invent facts." },
-        { role: "user", content: "Return a JSON object with ai_use_cases (array), ai_target_persona, ai_problem_solved, ai_compatibility_notes, ai_comparison_summary. Use only these source facts: " + JSON.stringify({title:product.title,description:product.description,brand:product.vendor,category:product.productType,variants:product.variants}) }
+        { role: "user", content: "Return a JSON object with ai_use_cases (array), ai_target_persona, ai_problem_solved, ai_compatibility_notes, ai_comparison_summary. Use only these source facts: " + JSON.stringify({title:product.title,description:product.description,brand:product.vendor,category:product.productType,variants:scfEnrichmentVariants(product.variants)}) }
       ],
       text: { format: { type: "json_schema", name: "scf_product_enrichment", strict: true, schema: {
         type: "object", additionalProperties: false,
@@ -59,7 +59,7 @@ async function enrich(product: ProductInput) {
         properties: { ai_use_cases: {type:"array",items:{type:"string"},maxItems:5}, ai_target_persona:{type:"string"}, ai_problem_solved:{type:"string"}, ai_compatibility_notes:{type:"string"}, ai_comparison_summary:{type:"string"} }
       }}}
     }),
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error("SCF_AI_PROVIDER_HTTP_" + response.status);
   const payload = await response.json() as { output_text?: string; output?: { content?: { type?: string; text?: string }[] }[]; usage?: { input_tokens?: number; output_tokens?: number } };
@@ -69,11 +69,12 @@ async function enrich(product: ProductInput) {
   const inputTokens = payload.usage?.input_tokens ?? 0, outputTokens = payload.usage?.output_tokens ?? 0;
   await db.scfAiUsage.create({data:{userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,model:MODEL,inputTokens,outputTokens}});
   if (usedTokens + inputTokens + outputTokens > MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
-  const useCases = Array.isArray(parsed.ai_use_cases) ? parsed.ai_use_cases.filter((v): v is string => typeof v === "string").slice(0,5).map(v => v.slice(0,180)) : [];
+  const sourceText = JSON.stringify({title:product.title,description:product.description,vendor:product.vendor,productType:product.productType,variants:scfEnrichmentVariants(product.variants)}).toLowerCase();
+  const useCases = Array.isArray(parsed.ai_use_cases) ? parsed.ai_use_cases.filter((v): v is string => typeof v === "string").slice(0,5).map(v => groundedClaim(v,sourceText,180)).filter(Boolean) : [];
   const values = {
-    aiUseCases: useCases, aiTargetPersona: clean(parsed.ai_target_persona,240),
-    aiProblemSolved: clean(parsed.ai_problem_solved,400), aiCompatibilityNotes: clean(parsed.ai_compatibility_notes,400),
-    aiComparisonSummary: clean(parsed.ai_comparison_summary,400),
+    aiUseCases: useCases, aiTargetPersona: groundedClaim(parsed.ai_target_persona,sourceText,240),
+    aiProblemSolved: groundedClaim(parsed.ai_problem_solved,sourceText,400), aiCompatibilityNotes: groundedClaim(parsed.ai_compatibility_notes,sourceText,400),
+    aiComparisonSummary: groundedClaim(parsed.ai_comparison_summary,sourceText,400),
   };
   const hasData = useCases.length > 0 || Object.values(values).some(v => typeof v === "string" && v.length > 0);
   await db.scfEnrichedProduct.upsert({
@@ -94,7 +95,7 @@ export async function processScfJobs(userId?: string, storeIntegrationId?: strin
       if (job.jobType !== "ENRICH_PRODUCT" || !job.productExternalId) throw new Error("SCF_JOB_TYPE_UNSUPPORTED");
       const p = await db.scfProductSnapshot.findFirst({where:{userId:job.userId,storeIntegrationId:job.storeIntegrationId,externalId:job.productExternalId}});
       if (!p || p.productStatus !== "ACTIVE") { await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date(),errorCode:"SCF_PRODUCT_NOT_ACTIVE"}}); skipped++; continue; }
-      const input: ProductInput = {userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:p.variants};
+      const input: ProductInput = {userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:scfEnrichmentVariants(p.variants)};
       const current = await db.scfEnrichedProduct.findUnique({where:{storeIntegrationId_productExternalId:{storeIntegrationId:job.storeIntegrationId,productExternalId:job.productExternalId}}});
       if (current?.sourceFingerprint === scfProductFingerprint(input) && current.status === "COMPLETED") {
         await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date()}}); skipped++; continue;

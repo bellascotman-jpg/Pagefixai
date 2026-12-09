@@ -76,7 +76,7 @@ export async function processScfJobs(userId?: string, storeIntegrationId?: strin
     try {
       if (job.jobType !== "ENRICH_PRODUCT" || !job.productExternalId) throw new Error("SCF_JOB_TYPE_UNSUPPORTED");
       const p = await db.scfProductSnapshot.findFirst({where:{userId:job.userId,storeIntegrationId:job.storeIntegrationId,externalId:job.productExternalId}});
-      if (!p) throw new Error("SCF_PRODUCT_NOT_FOUND");
+      if (!p || p.productStatus !== "ACTIVE") { await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date(),errorCode:"SCF_PRODUCT_NOT_ACTIVE"}}); skipped++; continue; }
       const input: ProductInput = {userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:p.variants};
       const current = await db.scfEnrichedProduct.findUnique({where:{storeIntegrationId_productExternalId:{storeIntegrationId:job.storeIntegrationId,productExternalId:job.productExternalId}}});
       if (current?.sourceFingerprint === fingerprint(input) && current.status === "COMPLETED") {

@@ -34,7 +34,7 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
   if (product.productStatus && product.productStatus !== "ACTIVE") reasons.push("Product is not active in the Shopify storefront.");
   let needsReview = false;
 
-  const variantCostsComplete = variants.length > 0 && variants.every(v => numberOrNull(v.price) !== null && numberOrNull(v.costOfGoods) !== null && v.costCurrency === product.currency);
+  const variantCostsComplete = variants.length > 0 && variants.every(v => numberOrNull(v.price) !== null && Number(v.price) > 0 && numberOrNull(v.costOfGoods) !== null && v.costCurrency === product.currency);
   if (shipping === null) { needsReview = true; reasons.push("Shipping cost is missing; landed margin cannot be verified."); }
   if (cogs === null && !variantCostsComplete) { needsReview = true; reasons.push("Cost of goods is missing or inconsistent across variants; profitability cannot be verified."); }
   if (shipping !== null) {

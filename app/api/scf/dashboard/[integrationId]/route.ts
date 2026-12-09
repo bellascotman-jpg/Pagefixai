@@ -54,6 +54,6 @@ export async function POST(request:Request,{params}:{params:Promise<{integration
   await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{feedEnabled:false}});
   return NextResponse.json({ok:true});
  }
- if(body.action==="process-jobs")return NextResponse.json({ok:true,...await processScfJobs()});
+ if(body.action==="process-jobs")return NextResponse.json({ok:true,...await processScfJobs(user.id,integrationId)});
  return NextResponse.json({error:"UNKNOWN_ACTION"},{status:400});
 }

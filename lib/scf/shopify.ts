@@ -36,7 +36,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
   const products: ScfProduct[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < 10; page++) {
-    const data = await queryShopify<ShopifyPage>(integration.shopDomain, credentials.accessToken,
+    const data: ShopifyPage = await queryShopify<ShopifyPage>(integration.shopDomain, credentials.accessToken,
       `query ScfCatalog($after: String) {
         products(first: 100, after: $after) {
           nodes { id title status descriptionHtml vendor productType onlineStoreUrl totalInventory

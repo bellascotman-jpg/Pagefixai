@@ -4,3 +4,5 @@
 .scf-platform-grid a{display:inline-block;margin-top:9px;font-size:11px;font-weight:700;color:#8a2947;text-decoration:none}.scf-url-row>span{font-size:10px;font-weight:700;min-width:170px;color:#60414b}
 
 .scf-enrichment-review{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;background:#fbf7f8;border:1px solid #eee3e7;border-radius:9px}.scf-enrichment-review b{font-size:11px}.scf-enrichment-review p{margin:4px 0;font-size:11px;line-height:1.6;color:#60414b}.scf-enrichment-review small{font-size:10px;color:#8a6570}@media(max-width:650px){.scf-enrichment-review{display:grid}}
+
+.scf-product-list{max-height:900px;overflow:auto;padding-right:4px;overscroll-behavior:contain}

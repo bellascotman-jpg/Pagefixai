@@ -1,0 +1,48 @@
+import { db } from "@/lib/db";
+import { readShopifyCatalog } from "./shopify";
+import { evaluateScfProduct } from "./firewall";
+
+export async function syncScfCatalog(userId: string, integrationId: string, trigger = "manual") {
+  const integration = await db.storeIntegration.findFirst({
+    where: { id: integrationId, userId, platform: "SHOPIFY", status: { not: "DISCONNECTED" } },
+    include: { store: true },
+  });
+  if (!integration) throw new Error("SHOPIFY_INTEGRATION_NOT_FOUND");
+  const log = await db.scfFeedSyncLog.create({ data: { userId, storeIntegrationId: integrationId, trigger, status: "RUNNING" } });
+  try {
+    const products = await readShopifyCatalog(integration);
+    const config = await db.scfFeedConfig.upsert({
+      where: { storeIntegrationId: integrationId },
+      create: { userId, storeIntegrationId: integrationId, storeName: integration.store.name || integration.shopDomain },
+      update: { userId, storeName: integration.store.name || integration.shopDomain },
+    });
+    let eligible = 0, suppressed = 0;
+    for (const p of products) {
+      const snapshot = await db.scfProductSnapshot.upsert({
+        where: { storeIntegrationId_externalId: { storeIntegrationId: integrationId, externalId: p.externalId } },
+        create: { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title,
+          description: p.description, vendor: p.vendor, productType: p.productType, productUrl: p.productUrl,
+          imageUrl: p.imageUrl, price: p.price, currency: p.currency, inventoryQuantity: p.inventoryQuantity,
+          availability: p.availability, variants: p.variants, rawData: p.rawData as object },
+        update: { title: p.title, description: p.description, vendor: p.vendor, productType: p.productType,
+          productUrl: p.productUrl, imageUrl: p.imageUrl, price: p.price, currency: p.currency,
+          inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: p.variants,
+          rawData: p.rawData as object, lastSyncedAt: new Date() },
+      });
+      const enriched = await db.scfEnrichedProduct.findUnique({ where: { storeIntegrationId_productExternalId: { storeIntegrationId: integrationId, productExternalId: p.externalId } }, select: { status: true } });
+      const decision = evaluateScfProduct(snapshot, config, enriched?.status === "COMPLETED");
+      if (decision.status === "ELIGIBLE") eligible++;
+      if (decision.status === "SUPPRESSED") suppressed++;
+      await db.scfJob.upsert({
+        where: { storeIntegrationId_productExternalId_jobType_status: { storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT", status: "QUEUED" } },
+        create: { userId, storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT" },
+        update: { availableAt: new Date(), errorCode: null },
+      });
+    }
+    await db.scfFeedSyncLog.update({ where: { id: log.id }, data: { status: "COMPLETED", productsSeen: products.length, productsEligible: eligible, productsSuppressed: suppressed, completedAt: new Date() } });
+    return { productsSeen: products.length, productsEligible: eligible, productsSuppressed: suppressed, syncLogId: log.id };
+  } catch (error) {
+    await db.scfFeedSyncLog.update({ where: { id: log.id }, data: { status: "FAILED", errorCode: error instanceof Error ? error.message.slice(0, 120) : "SCF_SYNC_FAILED", completedAt: new Date() } });
+    throw error;
+  }
+}

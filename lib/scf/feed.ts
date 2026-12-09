@@ -38,7 +38,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
     const description=((p.description || p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
     const variants=Array.isArray(p.variants) ? p.variants as unknown as ScfVariant[] : [];
-    const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
+    const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,barcode:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {
       const price=money(v.price ?? p.price,p.currency); if(!price) continue;
       const availability=v.inventoryQuantity===null ? "unknown" : v.inventoryQuantity>0 && v.availableForSale ? "in_stock" : v.availableForSale ? "unknown" : "out_of_stock";
@@ -47,6 +47,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         brand:p.vendor,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
         target_countries:config.targetCountries,store_country:config.storeCountry!,group_id:p.externalId,
         listing_has_variations:variants.length>1,variant_dict:variants.length?options(v):undefined,
+        gtin:v.barcode && /^\\d{8,14}$/.test(v.barcode.replace(/[ -]/g,"")) ? v.barcode.replace(/[ -]/g,"") : undefined,
         is_eligible_search:true,is_eligible_checkout:false,custom_label_0:e?"ai_enriched":undefined,
       });
     }
@@ -92,7 +93,7 @@ export async function toGoogleShoppingXml(integrationId:string) {
   const item=(r:typeof rows[number])=>{
     const labels=[r.custom_label_0,r.custom_label_1,r.custom_label_2,r.custom_label_3,r.custom_label_4]
       .map((value,index)=>value?"<g:custom_label_"+index+">"+esc(value)+"</g:custom_label_"+index+">":"").join("");
-    return "<item><g:id>"+esc(r.id)+"</g:id><g:item_group_id>"+esc(r.item_group_id)+"</g:item_group_id><g:title>"+esc(r.title)+"</g:title><g:description>"+esc(r.description)+"</g:description><g:link>"+esc(r.url)+"</g:link><g:image_link>"+esc(r.image_url)+"</g:image_link><g:availability>"+r.availability+"</g:availability><g:price>"+esc(r.price)+"</g:price><g:brand>"+esc(r.brand)+"</g:brand>"+(r.size?"<g:size>"+esc(r.size)+"</g:size>":"")+(r.color?"<g:color>"+esc(r.color)+"</g:color>":"")+labels+"</item>";
+    return "<item><g:id>"+esc(r.id)+"</g:id><g:item_group_id>"+esc(r.item_group_id)+"</g:item_group_id>"+(r.gtin?"<g:gtin>"+esc(r.gtin)+"</g:gtin>":"")+"<g:title>"+esc(r.title)+"</g:title><g:description>"+esc(r.description)+"</g:description><g:link>"+esc(r.url)+"</g:link><g:image_link>"+esc(r.image_url)+"</g:image_link><g:availability>"+r.availability+"</g:availability><g:price>"+esc(r.price)+"</g:price><g:brand>"+esc(r.brand)+"</g:brand>"+(r.size?"<g:size>"+esc(r.size)+"</g:size>":"")+(r.color?"<g:color>"+esc(r.color)+"</g:color>":"")+labels+"</item>";
   };
   const home=config.sellerUrl??("https://"+integration.shopDomain);
   return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>'+esc(config.storeName)+'</title><link>'+esc(home)+'</link><description>Products approved by the PageFixerAI profit and inventory firewall.</description>'+rows.map(item).join("")+'</channel></rss>';

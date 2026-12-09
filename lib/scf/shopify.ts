@@ -6,7 +6,7 @@ type ShopifyPage = { products: { nodes: Array<{
   id: string; title: string; status: string; descriptionHtml: string | null; vendor: string | null; productType: string | null;
   onlineStoreUrl: string | null; totalInventory: number | null; featuredImage: { url: string } | null;
   priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } | null;
-  variants: { nodes: Array<{ id: string; title: string; sku: string | null; barcode: string | null; price: string;
+  variants: { nodes: Array<{ id: string; title: string; sku: string | null; barcode: string | null; image: { url: string } | null; price: string;
     inventoryQuantity: number | null; availableForSale: boolean; selectedOptions: { name: string; value: string }[];
     inventoryItem: { unitCost: { amount: string; currencyCode: string } | null } | null;
   }>; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -59,7 +59,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
         products(first: 25, after: $after) {
           nodes { id title status descriptionHtml vendor productType onlineStoreUrl totalInventory
             featuredImage { url } priceRangeV2 { minVariantPrice { amount currencyCode } }
-            variants(first: 25) { nodes { id title sku barcode price inventoryQuantity availableForSale selectedOptions { name value }
+            variants(first: 25) { nodes { id title sku barcode image { url } price inventoryQuantity availableForSale selectedOptions { name value }
               inventoryItem { unitCost { amount currencyCode } } } pageInfo { hasNextPage endCursor } }
           }
           pageInfo { hasNextPage endCursor }
@@ -67,7 +67,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
       }`, { after: cursor });
     for (const p of data.products.nodes) {
       const normalizeVariant = (v: ShopifyPage["products"]["nodes"][number]["variants"]["nodes"][number]): ScfVariant => ({
-        id: v.id, title: v.title, sku: v.sku, barcode: v.barcode, price: v.price || null,
+        id: v.id, title: v.title, sku: v.sku, barcode: v.barcode, imageUrl: v.image?.url ?? null, price: v.price || null,
         inventoryQuantity: v.inventoryQuantity, availableForSale: Boolean(v.availableForSale),
         selectedOptions: v.selectedOptions, costOfGoods: v.inventoryItem?.unitCost?.amount ?? null, costCurrency: v.inventoryItem?.unitCost?.currencyCode ?? null,
       });

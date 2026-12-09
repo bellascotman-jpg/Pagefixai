@@ -9,6 +9,9 @@ const robotsSnippet = [
 "User-agent: OAI-SearchBot",
 "Allow: /",
 "",
+"User-agent: ChatGPT-User",
+"Allow: /",
+"",
 "User-agent: Claude-SearchBot",
 "Allow: /",
 "",
@@ -93,7 +96,7 @@ export default function ScfDashboard({integrationId,storeName}:Props){
     <div className="scf-section-head"><div><span className="scf-kicker">04 / AI SEARCH DISCOVERY</span><h2>Make your catalog machine-readable</h2><p>Prepare a structured product feed and public discovery resources for AI shopping and search systems.</p></div><span className={"scf-status "+(data?.config.feedEnabled?"on":"off")}>{data?.config.feedEnabled?"Feed enabled":"Feed disabled"}</span></div>
     <div className="scf-platform-grid">
      <article><b>ChatGPT shopping</b><p>OpenAI product feed in JSONL format. A merchant must claim/verify its business and submit the hosted feed through Business Hub. OpenAI’s current standard file-upload path is US-focused; non-US merchants must confirm market eligibility with OpenAI before relying on this feed. Approval and country availability are not guaranteed.</p></article>
-     <article><b>Google Search & Gemini</b><p>Use accurate Product/Offer structured data on product pages and submit the paid-ads XML feed through Google Merchant Center where eligible. Structured data improves machine readability; it does not guarantee AI Overview or Gemini placement.</p></article>
+     <article><b>Google Search & Gemini</b><p>Use accurate Product/Offer structured data on product pages and submit the paid-ads XML feed through Google Merchant Center where eligible. Merchant Center may still require category-specific condition, shipping, or identifier attributes. Structured data improves machine readability; it does not guarantee AI Overview or Gemini placement.</p></article>
      <article><b>Claude</b><p>Keep public product pages accessible to search and user-directed crawlers. Do not block relevant Claude search/fetch crawlers in robots.txt or at the CDN.</p></article>
      <article><b>Other AI assistants</b><p>Provide clean canonical product URLs, factual product descriptions, current prices, availability, sitemap coverage and an optional llms.txt catalog index.</p></article>
     </div>

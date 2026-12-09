@@ -47,7 +47,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         brand:p.vendor,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
         target_countries:config.targetCountries,store_country:config.storeCountry!,group_id:p.externalId,
         listing_has_variations:variants.length>1,variant_dict:variants.length?options(v):undefined,
-        is_eligible_search:true,custom_label_0:e?"ai_enriched":undefined,
+        is_eligible_search:true,is_eligible_checkout:false,custom_label_0:e?"ai_enriched":undefined,
       });
     }
   }

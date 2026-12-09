@@ -43,7 +43,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
       const price=money(v.price??p.price,p.currency);if(!price)continue;
       const imageUrl=v.imageUrl??p.imageUrl;if(!imageUrl||!httpsUrl(imageUrl))continue;
       const availability=v.inventoryQuantity===null?"unknown":v.inventoryQuantity>0&&v.availableForSale?"in_stock":v.availableForSale?"unknown":"out_of_stock";
-      const variantUrl=new URL(p.productUrl);
+      const variantUrl=new URL(p.productUrl!);
       const variantNumericId=v.id.split("/").pop();
       if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
       const gtin=v.barcode?v.barcode.replace(/[ -]/g,""):"";
@@ -52,7 +52,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
         description,
         url:variantUrl.toString(),
-        brand:p.vendor.slice(0,70),
+        brand:p.vendor!.slice(0,70),
         seller_name:config.storeName.slice(0,70),
         seller_url:config.sellerUrl??("https://"+integration.shopDomain),
         image_url:imageUrl,

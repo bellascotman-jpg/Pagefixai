@@ -1,7 +1,7 @@
 import { describe,expect,it } from "vitest";
 import { evaluateScfProduct } from "@/lib/scf/firewall";
 const config={coreSizes:["M","L"],minimumMarginPercent:20,maximumReturnRatePercent:15,coreSizeSuppressionPercent:50,slowMoverUnits30dThreshold:2,defaultShippingCost:5};
-const base={price:100,costOfGoods:50,shippingCost:10,returnRatePercent:5,inventoryQuantity:8,availability:"in_stock",unitsSold30d:10,daysSinceLastSale:2,variants:[
+const base={price:100,currency:"USD",costOfGoods:50,shippingCost:10,returnRatePercent:5,inventoryQuantity:8,availability:"in_stock",unitsSold30d:10,daysSinceLastSale:2,variants:[
 {id:"1",title:"Medium",sku:null,price:"100",inventoryQuantity:5,availableForSale:true,selectedOptions:[{name:"Size",value:"M"}],costOfGoods:"50",costCurrency:"USD"},
 {id:"2",title:"Large",sku:null,price:"100",inventoryQuantity:3,availableForSale:true,selectedOptions:[{name:"Size",value:"L"}],costOfGoods:"50"}
 ]};
@@ -16,7 +16,7 @@ describe("SCF profit and inventory firewall",()=>{
   expect(result.status).toBe("SUPPRESSED");
   expect(result.reasons.some(x=>x.includes("below the configured"))).toBe(true);
  });
- it("suppresses products with a broken core-size curve",()=>{
+ it("uses the worst verified variant margin when variant costs differ",()=>{\n  const result=evaluateScfProduct({...base,costOfGoods:null},config,false);\n  expect(result.status).toBe("ELIGIBLE");\n  const weakVariant=[{...base.variants[0],costOfGoods:"95"},base.variants[1]];\n  const suppressed=evaluateScfProduct({...base,costOfGoods:null,variants:weakVariant},config,false);\n  expect(suppressed.status).toBe("SUPPRESSED");\n });\n it("suppresses products with a broken core-size curve",()=>{
   const variants=[base.variants[0],{...base.variants[1],availableForSale:false,inventoryQuantity:0}];
   const result=evaluateScfProduct({...base,variants},config,false);
   expect(result.status).toBe("SUPPRESSED");

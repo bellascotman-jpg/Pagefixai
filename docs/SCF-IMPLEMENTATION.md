@@ -22,7 +22,8 @@ Products with missing financial inputs are NEEDS_REVIEW. The paid-ads feed inclu
 - ai-catalog.jsonl: OpenAI-compatible line-delimited product discovery feed.
 - ai-catalog.json: JSON array representation of the discovery catalog.
 - ai-catalog.xml: XML representation of the discovery catalog.
-- paid-ads.json: products that pass the profit and inventory firewall.
+- paid-ads.json: variant-level products that pass the profit and inventory firewall.
+- paid-ads.xml: Google Shopping-compatible RSS/XML feed with custom_label_0 through custom_label_4 for Merchant Center scheduled fetch.
 - llms.txt: catalog index; copy its content to the merchant's own storefront root if they want a first-party /llms.txt.
 
 Feed routes require the generated feed token. Store only the token hash in the database. Rotate the token to revoke previously shared URLs.
@@ -35,7 +36,7 @@ The dashboard provides a Shopify Liquid Product/Offer JSON-LD snippet and crawle
 
 ## AI enrichment
 
-Enrichment uses the server-side OpenAI Responses API only when OPENAI_API_KEY is configured. No API key means no enrichment jobs are queued. Limits:
+Enrichment uses the server-side OpenAI Responses API only when OPENAI_API_KEY is configured. No API key means no enrichment jobs are queued. The worker records each request in an append-only token ledger. Limits:
 - SCF_OPENAI_MODEL (default gpt-4.1-mini)
 - SCF_DAILY_TOKEN_LIMIT (default 30000 tokens per user per day)
 - SCF_JOBS_PER_RUN (default 5, maximum 10)

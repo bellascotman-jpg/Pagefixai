@@ -8,6 +8,7 @@ type Config = {
   defaultShippingCost: unknown;
 };
 type Product = {
+  productStatus?: string | null;
   price: unknown; costOfGoods: unknown; shippingCost: unknown; returnRatePercent: unknown;
   inventoryQuantity: number | null; availability: string; variants: unknown; unitsSold30d?: number | null; daysSinceLastSale?: number | null;
 };
@@ -28,6 +29,7 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
   const maximumReturns = numberOrNull(config.maximumReturnRatePercent) ?? 20;
   const sizeThreshold = numberOrNull(config.coreSizeSuppressionPercent) ?? 50;
   let marginPercent: number | null = null;
+  if (product.productStatus && product.productStatus !== "ACTIVE") reasons.push("Product is not active in the Shopify storefront.");
   let needsReview = false;
 
   if (price === null || price <= 0) { needsReview = true; reasons.push("A valid product price is missing."); }
@@ -62,7 +64,7 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
   if (product.daysSinceLastSale !== null && product.daysSinceLastSale !== undefined && product.daysSinceLastSale >= 30) labels.push("slow_mover");
   if (enriched) labels.push("ai_enriched");
 
-  const hardSuppression = reasons.some(r => r.includes("below the configured") || r.includes("exceeds the configured") || r === "The product is out of stock." || r.includes("core-size variants are unavailable"));
+  const hardSuppression = reasons.some(r => r === "Product is not active in the Shopify storefront." || r.includes("below the configured") || r.includes("exceeds the configured") || r === "The product is out of stock." || r.includes("core-size variants are unavailable"));
   const status = hardSuppression ? "SUPPRESSED" : needsReview ? "NEEDS_REVIEW" : "ELIGIBLE";
   return { eligible: status === "ELIGIBLE", status, labels: [...new Set(labels)], reasons, marginPercent };
 }

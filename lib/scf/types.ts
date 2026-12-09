@@ -7,6 +7,7 @@ export type ScfVariant = {
   availableForSale: boolean;
   selectedOptions: { name: string; value: string }[];
   costOfGoods: string | null;
+  costCurrency: string | null;
 };
 
 export type ScfProduct = {

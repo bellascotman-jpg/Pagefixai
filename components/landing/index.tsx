@@ -75,7 +75,7 @@ export function Hero() {
       <div className="pfx-hero-copy">
         <div className="pfx-eyebrow"><i /> COMMERCE INTELLIGENCE & REMEDIATION</div>
         <h1>Find what’s holding your store back. <em>Fix it. Verify it.</em></h1>
-        <p className="pfx-lead">PageFix AI inspects product pages, offers, landing pages and advertising-to-page journeys. It shows sellers evidence-backed problems, explains buyer-facing risks, gives practical fixes and helps verify what changed.</p>
+        <p className="pfx-lead">PageFixerAI inspects product pages, offers, landing pages and advertising-to-page journeys. It shows sellers evidence-backed problems, explains buyer-facing risks, gives practical fixes and helps verify what changed.</p>
         <div className="pfx-actions"><Link className="pfx-btn pfx-btn-red" href="/auth">Create your workspace <span>→</span></Link><Link className="pfx-btn pfx-btn-outline" href="/pricing">Explore plans</Link></div>
         <div className="pfx-honesty"><Mark>✓</Mark><p><b>Evidence before opinions.</b><br/>No fabricated analytics, reviews, conversion lifts or customer behaviour.</p></div>
       </div>
@@ -204,7 +204,7 @@ export function FinalCta() {
 }
 
 export function Footer() {
-  return <footer className="pfx-footer"><div className="pfx-footer-top"><Brand className="pfx-footer-brand" /><p>Evidence-led website diagnostics. Clear limits. Practical fixes.</p></div><nav aria-label="Footer navigation"><Link href="/pricing">Pricing</Link><Link href="/compare">Compare tools</Link><Link href="/blog">Blog</Link><Link href="/resources">Resources</Link><Link href="/partners/affiliate">Affiliate program</Link><Link href="/referrals">Referral program</Link><Link href="/methodology">Evidence standard</Link><Link href="/privacy">Privacy</Link><Link href="/security">Security</Link><Link href="/auth">Account</Link><a href="mailto:wisdomfrankceo@gmail.com">Contact</a></nav><small>© {new Date().getFullYear()} PageFix AI. Audit findings describe observable evidence and do not guarantee commercial outcomes.</small></footer>;
+  return <footer className="pfx-footer"><div className="pfx-footer-top"><Brand className="pfx-footer-brand" /><p>Evidence-led website diagnostics. Clear limits. Practical fixes.</p></div><nav aria-label="Footer navigation"><Link href="/pricing">Pricing</Link><Link href="/compare">Compare tools</Link><Link href="/blog">Blog</Link><Link href="/resources">Resources</Link><Link href="/partners/affiliate">Affiliate program</Link><Link href="/referrals">Referral program</Link><Link href="/methodology">Evidence standard</Link><Link href="/privacy">Privacy</Link><Link href="/security">Security</Link><Link href="/auth">Account</Link><a href="mailto:wisdomfrankceo@gmail.com">Contact</a></nav><small>© {new Date().getFullYear()} PageFixerAI. Audit findings describe observable evidence and do not guarantee commercial outcomes.</small></footer>;
 }
 
 export default function LandingPage() {

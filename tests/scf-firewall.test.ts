@@ -2,7 +2,7 @@ import { describe,expect,it } from "vitest";
 import { evaluateScfProduct } from "@/lib/scf/firewall";
 const config={coreSizes:["M","L"],minimumMarginPercent:20,maximumReturnRatePercent:15,coreSizeSuppressionPercent:50,slowMoverUnits30dThreshold:2,defaultShippingCost:5};
 const base={price:100,costOfGoods:50,shippingCost:10,returnRatePercent:5,inventoryQuantity:8,availability:"in_stock",unitsSold30d:10,daysSinceLastSale:2,variants:[
-{id:"1",title:"Medium",sku:null,price:"100",inventoryQuantity:5,availableForSale:true,selectedOptions:[{name:"Size",value:"M"}],costOfGoods:"50"},
+{id:"1",title:"Medium",sku:null,price:"100",inventoryQuantity:5,availableForSale:true,selectedOptions:[{name:"Size",value:"M"}],costOfGoods:"50",costCurrency:"USD"},
 {id:"2",title:"Large",sku:null,price:"100",inventoryQuantity:3,availableForSale:true,selectedOptions:[{name:"Size",value:"L"}],costOfGoods:"50"}
 ]};
 describe("SCF profit and inventory firewall",()=>{

@@ -6,6 +6,7 @@ import { createFeedToken,hashFeedToken } from "@/lib/scf/feed";
 import { evaluateScfProduct } from "@/lib/scf/firewall";
 import { processScfJobs } from "@/lib/scf/enrichment";
 import { persistScfRuleSet } from "@/lib/scf/rules";
+import { syncScfSalesMetrics } from "@/lib/scf/sync";
 export const runtime="nodejs";
 export const maxDuration=60;
 const settingsSchema=z.object({

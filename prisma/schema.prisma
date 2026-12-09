@@ -900,6 +900,7 @@ model ScfProductSnapshot {
   externalId         String
   title              String
   productStatus      String?
+  productCreatedAt   DateTime?
   description        String?  @db.Text
   vendor             String?
   productType        String?

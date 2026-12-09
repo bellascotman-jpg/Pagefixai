@@ -1,0 +1,79 @@
+import { createHash, timingSafeEqual, randomUUID } from "node:crypto";
+import { db } from "@/lib/db";
+import { evaluateScfProduct } from "./firewall";
+import type { ScfFeedRow, ScfVariant } from "./types";
+
+export const hashFeedToken = (token:string) => createHash("sha256").update(token).digest("hex");
+export const createFeedToken = () => "scf_" + randomUUID().replace(/-/g,"");
+export function verifyFeedToken(token:string, expected:string|null) {
+  if (!expected || !token) return false;
+  const a=Buffer.from(hashFeedToken(token)), b=Buffer.from(expected);
+  return a.length===b.length && timingSafeEqual(a,b);
+}
+const httpsUrl = (value:string|null) => Boolean(value && /^https:\/\//i.test(value));
+const money = (value:unknown,currency:string|null) => {
+  const n=Number(value);
+  return Number.isFinite(n) && n>0 && currency ? n.toFixed(2)+" "+currency.toUpperCase() : null;
+};
+async function loadContext(integrationId:string) {
+  const config=await db.scfFeedConfig.findUnique({where:{storeIntegrationId:integrationId}});
+  if(!config || !config.feedEnabled) throw new Error("SCF_FEED_NOT_ENABLED");
+  if(!config.storeCountry || !config.targetCountries.length) throw new Error("SCF_FEED_GEO_SETTINGS_REQUIRED");
+  const products=await db.scfProductSnapshot.findMany({where:{storeIntegrationId:integrationId},orderBy:{title:"asc"}});
+  const enrichments=await db.scfEnrichedProduct.findMany({where:{storeIntegrationId:integrationId,status:"COMPLETED"}});
+  return {config,products,enriched:new Map(enrichments.map(e=>[e.productExternalId,e]))};
+}
+const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name,o.value]));
+
+export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRow[]> {
+  const {config,products,enriched}=await loadContext(integrationId);
+  const rows:ScfFeedRow[]=[];
+  for(const p of products) {
+    if(!p.productUrl || !httpsUrl(p.productUrl) || !p.imageUrl || !httpsUrl(p.imageUrl) || !p.price || !p.currency) continue;
+    const e=enriched.get(p.externalId);
+    const description=(e?.aiProblemSolved ? (p.description || p.title)+" "+e.aiProblemSolved : p.description || p.title).slice(0,5000);
+    const variants=Array.isArray(p.variants) ? p.variants as unknown as ScfVariant[] : [];
+    const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null}];
+    for(const v of candidates) {
+      const price=money(v.price ?? p.price,p.currency); if(!price) continue;
+      const availability=v.inventoryQuantity===null ? "unknown" : v.inventoryQuantity>0 && v.availableForSale ? "in_stock" : v.availableForSale ? "unknown" : "out_of_stock";
+      rows.push({
+        item_id:v.id,title:variants.length ? p.title+" - "+v.title : p.title,description,url:p.productUrl,
+        brand:p.vendor || config.storeName,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
+        target_countries:config.targetCountries,store_country:config.storeCountry,group_id:p.externalId,
+        listing_has_variations:variants.length>1,variant_dict:variants.length?options(v):undefined,
+        is_eligible_search:true,custom_label_0:e?"ai_enriched":undefined,
+      });
+    }
+  }
+  return rows;
+}
+
+export async function buildPaidAdsRows(integrationId:string) {
+  const {config,products,enriched}=await loadContext(integrationId);
+  const rows=[];
+  for(const p of products) {
+    const e=enriched.get(p.externalId);
+    const decision=evaluateScfProduct(p,config,e?.status==="COMPLETED");
+    if(!decision.eligible) continue;
+    const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
+    if(variants.length && variants.every(v=>!v.availableForSale || v.inventoryQuantity===0)) continue;
+    rows.push({id:p.externalId,title:p.title,description:p.description,url:p.productUrl,image_url:p.imageUrl,price:money(p.price,p.currency),availability:p.availability,custom_labels:decision.labels,custom_label_0:decision.labels[0]??"",custom_label_1:decision.labels[1]??"",custom_label_2:decision.labels[2]??"",custom_label_3:decision.labels[3]??"",custom_label_4:decision.labels[4]??"",margin_percent:decision.marginPercent});
+  }
+  return rows;
+}
+
+export async function getDiscoveryKit(integrationId:string) {
+  const {config,products}=await loadContext(integrationId);
+  const urls=products.map(p=>p.productUrl).filter((v):v is string=>Boolean(v&&httpsUrl(v)));
+  return {
+    llmsTxt:"# "+config.storeName+"\n\nProduct catalog for "+config.storeName+".\n\n## Product pages\n"+urls.slice(0,500).map(url=>"- "+url).join("\n")+"\n\n## Machine-readable catalog\n- JSON: /api/scf/feeds/"+integrationId+"/ai-catalog.json\n- JSONL: /api/scf/feeds/"+integrationId+"/ai-catalog.jsonl\n- XML: /api/scf/feeds/"+integrationId+"/ai-catalog.xml\n\nAlways verify current price and availability on the product page.\n",
+    robotsGuidance:"Allow verified search and user-directed retrieval crawlers to access public product pages and product images. Do not block CSS, JavaScript, images, or product URLs required to render product details. Review each crawler's current published user-agent and policy before changing robots.txt.",
+    productPageChecklist:["Render Product and Offer JSON-LD in the initial HTML for each product page.","Keep name, image, price, currency and availability synchronized with the visible page.","Use canonical, publicly accessible product URLs and image URLs.","Expose product pages in the XML sitemap and avoid login walls on public product information.","Keep merchant shipping, return and contact policies visible and accurate."],
+    llmsTxtUrl:"/api/scf/discovery/"+integrationId+"/llms.txt",
+  };
+}
+export function toXml(rows:ScfFeedRow[]) {
+  const esc=(v:string)=>v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  return '<?xml version="1.0" encoding="UTF-8"?><products>'+rows.map(r=>"<product><id>"+esc(r.item_id)+"</id><title>"+esc(r.title)+"</title><description>"+esc(r.description)+"</description><url>"+esc(r.url)+"</url><brand>"+esc(r.brand)+"</brand><seller_name>"+esc(r.seller_name)+"</seller_name><image_url>"+esc(r.image_url)+"</image_url><availability>"+r.availability+"</availability><price>"+esc(r.price)+"</price></product>").join("")+"</products>";
+}

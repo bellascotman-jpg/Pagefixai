@@ -20,6 +20,12 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
     });
     await persistScfRuleSet(config);
     let eligible = 0, suppressed = 0;
+    const seenIds = products.map(p => p.externalId);
+    if (seenIds.length) {
+      await db.scfProductSnapshot.updateMany({ where: { userId, storeIntegrationId: integrationId, externalId: { notIn: seenIds } }, data: { productStatus: "DELETED", availability: "out_of_stock", inventoryQuantity: 0, lastSyncedAt: new Date() } });
+    } else {
+      await db.scfProductSnapshot.updateMany({ where: { userId, storeIntegrationId: integrationId }, data: { productStatus: "DELETED", availability: "out_of_stock", inventoryQuantity: 0, lastSyncedAt: new Date() } });
+    }
     for (const p of products) {
       const variantCosts = p.variants.map(v => v.costOfGoods).filter((v): v is string => v !== null);
       const importedCost = variantCosts.length === p.variants.length && p.variants.length > 0 && p.variants.every(v => v.costCurrency === p.currency) && new Set(variantCosts).size === 1 ? variantCosts[0] : null;
@@ -38,7 +44,7 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
       const decision = evaluateScfProduct(snapshot, config, enriched?.status === "COMPLETED");
       if (decision.status === "ELIGIBLE") eligible++;
       if (decision.status === "SUPPRESSED") suppressed++;
-      if (process.env.OPENAI_API_KEY) await db.scfJob.upsert({
+      if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY) await db.scfJob.upsert({
         where: { storeIntegrationId_productExternalId_jobType_status: { storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT", status: "QUEUED" } },
         create: { userId, storeIntegrationId: integrationId, productExternalId: p.externalId, jobType: "ENRICH_PRODUCT" },
         update: { availableAt: new Date(), errorCode: null },

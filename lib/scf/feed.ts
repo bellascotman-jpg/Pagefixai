@@ -94,6 +94,7 @@ export async function buildPaidAdsRows(integrationId:string) {
     const e=candidate?.sourceFingerprint===fingerprint?candidate:undefined;
     const decision=evaluateScfProduct(p,config,e?.status==="COMPLETED");
     if(!decision.eligible)continue;
+    const productNumericId=shopifyNumericId(p.externalId);if(!productNumericId)continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
     const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,barcode:null,imageUrl:null,price:String(p.price??""),inventoryQuantity:p.inventoryQuantity,availableForSale:true,selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {

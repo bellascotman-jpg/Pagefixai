@@ -9,6 +9,7 @@ import { persistScfRuleSet } from "@/lib/scf/rules";
 export const runtime="nodejs";
 export const maxDuration=60;
 const settingsSchema=z.object({
+ storeName:z.string().trim().min(2).max(70).refine(v=>!["unknown","null","n/a","my store"].includes(v.toLowerCase()),"Enter your real merchant display name."),
  storeCountry:z.string().length(2).transform(v=>v.toUpperCase()),
  targetCountries:z.array(z.string().length(2)).min(1).max(30),
  coreSizes:z.array(z.string().trim().min(1).max(30)).max(30),
@@ -45,7 +46,7 @@ export async function POST(request:Request,{params}:{params:Promise<{integration
  if(body.action==="save-settings"){
   const parsed=settingsSchema.safeParse(body.settings);if(!parsed.success)return NextResponse.json({error:"INVALID_SETTINGS",details:parsed.error.flatten()},{status:400});
   const s=parsed.data;
-  const updated=await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{storeCountry:s.storeCountry,targetCountries:s.targetCountries,coreSizes:s.coreSizes,minimumMarginPercent:s.minimumMarginPercent,maximumReturnRatePercent:s.maximumReturnRatePercent,coreSizeSuppressionPercent:s.coreSizeSuppressionPercent,slowMoverUnits30dThreshold:s.slowMoverUnits30dThreshold,defaultShippingCost:s.defaultShippingCost}});
+  const updated=await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{storeName:s.storeName,storeCountry:s.storeCountry,targetCountries:s.targetCountries,coreSizes:s.coreSizes,minimumMarginPercent:s.minimumMarginPercent,maximumReturnRatePercent:s.maximumReturnRatePercent,coreSizeSuppressionPercent:s.coreSizeSuppressionPercent,slowMoverUnits30dThreshold:s.slowMoverUnits30dThreshold,defaultShippingCost:s.defaultShippingCost}});
   await persistScfRuleSet(updated);
   return NextResponse.json({ok:true});
  }

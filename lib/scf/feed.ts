@@ -29,7 +29,7 @@ async function loadContext(integrationId:string) {
 const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name,o.value]));
 
 export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRow[]> {
-  const {config,products,enriched}=await loadContext(integrationId);
+  const {config,products,integration,enriched}=await loadContext(integrationId);
   const rows:ScfFeedRow[]=[];
   for(const p of products) {
     if(p.productStatus!=="ACTIVE") continue;

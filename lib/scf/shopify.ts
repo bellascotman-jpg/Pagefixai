@@ -112,8 +112,8 @@ export async function readShopifySalesMetrics(integration: { shopDomain: string;
   await validateAuditUrl("https://" + integration.shopDomain);
   const now = new Date();
   const since30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-  const since90 = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-  const search = "created_at:>=" + since90.toISOString().slice(0,10) + " status:any";
+  const since60 = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+  const search = "created_at:>=" + since60.toISOString().slice(0,10) + " status:any";
   type OrdersPage = { orders: { nodes: Array<{
     id: string; createdAt: string; cancelledAt: string | null;
     lineItems: { nodes: Array<{ product: { id: string } | null; quantity: number }>; pageInfo: { hasNextPage: boolean } };
@@ -146,7 +146,7 @@ export async function readShopifySalesMetrics(integration: { shopDomain: string;
   }
   const rows = new Map<string,{unitsSold30d:number;daysSinceLastSale:number}>();
   for (const [productId,value] of metrics) {
-    rows.set(productId,{unitsSold30d:value.unitsSold30d,daysSinceLastSale:value.lastSaleAt?Math.floor((now.getTime()-value.lastSaleAt.getTime())/(24*60*60*1000)):90});
+    rows.set(productId,{unitsSold30d:value.unitsSold30d,daysSinceLastSale:value.lastSaleAt?Math.floor((now.getTime()-value.lastSaleAt.getTime())/(24*60*60*1000)):60});
   }
   return { metrics: rows, ordersSeen, windowDays: 30 };
 }

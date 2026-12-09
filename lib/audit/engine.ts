@@ -276,6 +276,19 @@ export async function runAudit(auditId: string) {
       throw new Error('EVIDENCE_CREATION_FAILED');
     }
 
+    const scanIncomplete = primary.images.length === 0 && primary.links.length === 0 && !primary.viewport.trim() && !primary.language.trim() && primary.bodyText.trim().length < 500;
+    if (scanIncomplete) {
+      const notice = makeFinding('This page could not be fully scanned.', 'LOW',
+        'The fetched HTML contained 0 image elements, 0 links, no viewport declaration, no document language, and less than 500 characters of body text.',
+        'The captured document may be blocked, incomplete, or dependent on client-side rendering. Missing-item checks would be unreliable.',
+        'Retry when the page serves complete HTML, or use a permitted browser-rendered capture.',
+        'Did the crawler receive the complete page?', textEvidence.id);
+      await db.finding.create({ data: { auditId, title: notice.title, severity: notice.severity, confidence: 'LOW', effort: notice.effort, priority: notice.priority, buyerQuestion: notice.buyerQuestion, observation: notice.observation, hypothesis: notice.hypothesis, whyItMatters: notice.whyItMatters, recommendation: notice.recommendation, implementationSteps: notice.implementationSteps, evidence: { create: [{ evidenceId: textEvidence.id }] } } });
+      const pageUrl = new URL(target);
+      const category = /\\/(products?|items?)\\//i.test(pageUrl.pathname) ? 'Product' : 'Landing Page';
+      await db.audit.update({ where: { id: auditId }, data: { status: 'COMPLETED', completedAt: new Date(), category } });
+      return { auditId, findings: 1, pageId: pageRecord.id, scanIncomplete: true };
+    }
     const findings = [];
     // Check only a few same-origin commercial destinations. This confirms
     // explicit 404/410 responses without probing external links or inferring

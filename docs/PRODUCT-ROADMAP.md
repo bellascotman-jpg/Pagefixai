@@ -1,10 +1,10 @@
-# PageFix AI — Product Build Roadmap (Source of Truth)
+# PageFixerAI — Product Build Roadmap (Source of Truth)
 
-This document is the durable product and engineering reference for all PageFix AI work. Build in phase order. Do not mark a phase complete because code exists: its acceptance criteria must pass. Keep production unchanged until the relevant release checks pass. Preserve existing working features and pricing unless a deliberate, explicit product decision authorizes a change.
+This document is the durable product and engineering reference for all PageFixerAI work. Build in phase order. Do not mark a phase complete because code exists: its acceptance criteria must pass. Keep production unchanged until the relevant release checks pass. Preserve existing working features and pricing unless a deliberate, explicit product decision authorizes a change.
 
 ## Product definition
 
-PageFix AI is an evidence-based revenue-leak detection and remediation system for e-commerce, SaaS, landing pages, and funnels—not merely a website auditor or dashboard. The end-to-end workflow is:
+PageFixerAI is an evidence-based revenue-leak detection and remediation system for e-commerce, SaaS, landing pages, and funnels—not merely a website auditor or dashboard. The end-to-end workflow is:
 
 **Inspect → Detect → Explain → Prioritise → Recommend → Implement → Verify → Track improvements.**
 

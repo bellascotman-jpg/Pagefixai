@@ -54,7 +54,6 @@ export async function buildDiscoveryRows(integrationId:string,openAiStandardUplo
       const variantNumericId=shopifyNumericId(v.id);if(!variantNumericId)continue;
       if(variants.length)variantUrl.searchParams.set("variant",variantNumericId);
       const gtin=cleanGtin(v.barcode);
-      if(!gtin)continue;
       rows.push({
         item_id:variantNumericId,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
@@ -75,7 +74,7 @@ export async function buildDiscoveryRows(integrationId:string,openAiStandardUplo
         size:v.selectedOptions.find(o=>o.name.toLowerCase()==="size")?.value,
         color:v.selectedOptions.find(o=>o.name.toLowerCase()==="color")?.value,
         product_category:p.productType?.slice(0,250),
-        gtin,
+        gtin:gtin||undefined,
         is_eligible_search:true,
         is_eligible_checkout:false,
       });
@@ -107,7 +106,6 @@ export async function buildPaidAdsRows(integrationId:string) {
       if(variants.length)variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
       const barcode=cleanGtin(v.barcode);
-      if(!barcode)continue;
       rows.push({
         id:variantNumericId,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
@@ -119,7 +117,7 @@ export async function buildPaidAdsRows(integrationId:string) {
         brand:p.vendor.slice(0,70),
         item_group_id:productNumericId,
         product_type:p.productType??"",
-        gtin:barcode,
+        gtin:barcode||undefined,
         size:optionMap.size??"",
         color:optionMap.color??"",
         custom_labels:decision.labels,

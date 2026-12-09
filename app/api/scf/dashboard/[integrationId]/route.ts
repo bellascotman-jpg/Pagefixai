@@ -14,6 +14,7 @@ const settingsSchema=z.object({
  minimumMarginPercent:z.number().min(0).max(95),
  maximumReturnRatePercent:z.number().min(0).max(100),
  coreSizeSuppressionPercent:z.number().min(1).max(100),
+ slowMoverUnits30dThreshold:z.number().int().min(0).max(10000),
  defaultShippingCost:z.number().min(0).max(100000).nullable(),
 });
 export async function GET(_r:Request,{params}:{params:Promise<{integrationId:string}>}) {
@@ -30,8 +31,8 @@ export async function GET(_r:Request,{params}:{params:Promise<{integrationId:str
  ]);
  const enriched=await db.scfEnrichedProduct.findMany({where:{storeIntegrationId:integrationId,status:"COMPLETED"},select:{productExternalId:true}});
  const enrichedSet=new Set(enriched.map(x=>x.productExternalId));
- const productRows=products.map(p=>{const d=evaluateScfProduct(p,config,enrichedSet.has(p.externalId));return{id:p.id,externalId:p.externalId,title:p.title,price:p.price?.toString()??null,currency:p.currency,inventoryQuantity:p.inventoryQuantity,availability:p.availability,costOfGoods:p.costOfGoods?.toString()??null,shippingCost:p.shippingCost?.toString()??null,returnRatePercent:p.returnRatePercent?.toString()??null,decision:d};});
- return NextResponse.json({integration:{id:integration.id,shopDomain:integration.shopDomain,storeName:integration.store.name},config:{storeName:config.storeName,storeCountry:config.storeCountry,targetCountries:config.targetCountries,coreSizes:config.coreSizes,minimumMarginPercent:Number(config.minimumMarginPercent),maximumReturnRatePercent:Number(config.maximumReturnRatePercent),coreSizeSuppressionPercent:Number(config.coreSizeSuppressionPercent),defaultShippingCost:config.defaultShippingCost===null?null:Number(config.defaultShippingCost),feedEnabled:config.feedEnabled,hasFeedToken:Boolean(config.feedTokenHash)},metrics:{products:products.length,eligible:productRows.filter(p=>p.decision.status==="ELIGIBLE").length,suppressed:productRows.filter(p=>p.decision.status==="SUPPRESSED").length,needsReview:productRows.filter(p=>p.decision.status==="NEEDS_REVIEW").length,enriched:enrichedSet.size,jobCounts:queued},products:productRows,logs});
+ const productRows=products.map(p=>{const d=evaluateScfProduct(p,config,enrichedSet.has(p.externalId));return{id:p.id,externalId:p.externalId,title:p.title,price:p.price?.toString()??null,currency:p.currency,inventoryQuantity:p.inventoryQuantity,availability:p.availability,costOfGoods:p.costOfGoods?.toString()??null,shippingCost:p.shippingCost?.toString()??null,returnRatePercent:p.returnRatePercent?.toString()??null,unitsSold30d:p.unitsSold30d,daysSinceLastSale:p.daysSinceLastSale,decision:d};});
+ return NextResponse.json({integration:{id:integration.id,shopDomain:integration.shopDomain,storeName:integration.store.name},config:{storeName:config.storeName,storeCountry:config.storeCountry,targetCountries:config.targetCountries,coreSizes:config.coreSizes,minimumMarginPercent:Number(config.minimumMarginPercent),maximumReturnRatePercent:Number(config.maximumReturnRatePercent),coreSizeSuppressionPercent:Number(config.coreSizeSuppressionPercent),slowMoverUnits30dThreshold:config.slowMoverUnits30dThreshold,defaultShippingCost:config.defaultShippingCost===null?null:Number(config.defaultShippingCost),feedEnabled:config.feedEnabled,hasFeedToken:Boolean(config.feedTokenHash)},metrics:{products:products.length,eligible:productRows.filter(p=>p.decision.status==="ELIGIBLE").length,suppressed:productRows.filter(p=>p.decision.status==="SUPPRESSED").length,needsReview:productRows.filter(p=>p.decision.status==="NEEDS_REVIEW").length,enriched:enrichedSet.size,jobCounts:queued},products:productRows,logs});
 }
 export async function POST(request:Request,{params}:{params:Promise<{integrationId:string}>}) {
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
@@ -42,7 +43,7 @@ export async function POST(request:Request,{params}:{params:Promise<{integration
  if(body.action==="save-settings"){
   const parsed=settingsSchema.safeParse(body.settings);if(!parsed.success)return NextResponse.json({error:"INVALID_SETTINGS",details:parsed.error.flatten()},{status:400});
   const s=parsed.data;
-  await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{storeCountry:s.storeCountry,targetCountries:s.targetCountries,coreSizes:s.coreSizes,minimumMarginPercent:s.minimumMarginPercent,maximumReturnRatePercent:s.maximumReturnRatePercent,coreSizeSuppressionPercent:s.coreSizeSuppressionPercent,defaultShippingCost:s.defaultShippingCost}});
+  await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{storeCountry:s.storeCountry,targetCountries:s.targetCountries,coreSizes:s.coreSizes,minimumMarginPercent:s.minimumMarginPercent,maximumReturnRatePercent:s.maximumReturnRatePercent,coreSizeSuppressionPercent:s.coreSizeSuppressionPercent,slowMoverUnits30dThreshold:s.slowMoverUnits30dThreshold,defaultShippingCost:s.defaultShippingCost}});
   return NextResponse.json({ok:true});
  }
  if(body.action==="rotate-feed-token"){

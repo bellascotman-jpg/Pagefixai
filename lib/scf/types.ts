@@ -2,6 +2,7 @@ export type ScfVariant = {
   id: string;
   title: string;
   sku: string | null;
+  barcode: string | null;
   price: string | null;
   inventoryQuantity: number | null;
   availableForSale: boolean;
@@ -43,6 +44,7 @@ export type ScfFeedRow = {
   brand: string;
   seller_name: string;
   seller_url?: string;
+  gtin?: string;
   image_url: string;
   availability: "in_stock" | "out_of_stock" | "pre_order" | "backorder" | "unknown";
   price: string;

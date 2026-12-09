@@ -51,7 +51,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
       const normalizeVariant = (v: ShopifyPage["products"]["nodes"][number]["variants"]["nodes"][number]): ScfVariant => ({
         id: v.id, title: v.title, sku: v.sku, price: v.price || null,
         inventoryQuantity: v.inventoryQuantity, availableForSale: Boolean(v.availableForSale),
-        selectedOptions: v.selectedOptions, costOfGoods: v.inventoryItem?.unitCost?.amount ?? null,
+        selectedOptions: v.selectedOptions, costOfGoods: v.inventoryItem?.unitCost?.amount ?? null, costCurrency: v.inventoryItem?.unitCost?.currencyCode ?? null,
       });
       const variants: ScfVariant[] = p.variants.nodes.map(normalizeVariant);
       let variantCursor = p.variants.pageInfo.endCursor;

@@ -44,7 +44,6 @@ export async function buildDiscoveryRows(integrationId:string,openAiStandardUplo
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
     const description=((p.description||p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
     const productNumericId=shopifyNumericId(p.externalId);if(!productNumericId)continue;
-    const productNumericId=shopifyNumericId(p.externalId);if(!productNumericId)continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
     const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,barcode:null,imageUrl:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {
@@ -102,7 +101,7 @@ export async function buildPaidAdsRows(integrationId:string) {
       const price=money(v.price??p.price,p.currency);
       const imageUrl=v.imageUrl??p.imageUrl;
       if(!price||!imageUrl||!httpsUrl(imageUrl))continue;
-      const variantUrl=new URL(p.productUrl);
+      const variantUrl=new URL(p.productUrl!);
       const variantNumericId=shopifyNumericId(v.id);if(!variantNumericId)continue;
       if(variants.length)variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));

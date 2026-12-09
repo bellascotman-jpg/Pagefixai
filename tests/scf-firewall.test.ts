@@ -24,8 +24,14 @@ describe("SCF profit and inventory firewall",()=>{
   const suppressed=evaluateScfProduct({...base,costOfGoods:null,variants:weakVariant},config,false);
   expect(suppressed.status).toBe("SUPPRESSED");
  });
- it("suppresses products with a broken core-size curve",()=>{
+ it("does not suppress a core-size curve at exactly the configured threshold",()=>{
   const variants=[base.variants[0],{...base.variants[1],availableForSale:false,inventoryQuantity:0}];
+  const result=evaluateScfProduct({...base,variants},config,false);
+  expect(result.status).toBe("ELIGIBLE");
+  expect(result.labels).not.toContain("broken_size_curve");
+ });
+ it("suppresses products when unavailable core sizes exceed the configured threshold",()=>{
+  const variants=[base.variants[0],{...base.variants[1],availableForSale:false,inventoryQuantity:0},{...base.variants[1],id:"3",title:"Extra Large",selectedOptions:[{name:"Size",value:"XL"}],availableForSale:false,inventoryQuantity:0}];
   const result=evaluateScfProduct({...base,variants},config,false);
   expect(result.status).toBe("SUPPRESSED");
   expect(result.labels).toContain("broken_size_curve");

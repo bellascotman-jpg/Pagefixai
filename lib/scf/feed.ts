@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual, randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { evaluateScfProduct } from "./firewall";
+import { scfProductFingerprint, scfEnrichmentVariants } from "./enrichment";
 import type { ScfFeedRow, ScfVariant } from "./types";
 
 export const hashFeedToken = (token:string) => createHash("sha256").update(token).digest("hex");
@@ -35,7 +36,9 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
   const rows:ScfFeedRow[]=[];
   for(const p of products) {
     if(p.productStatus!=="ACTIVE" || !p.vendor || !p.productUrl || !httpsUrl(p.productUrl) || !p.price || !p.currency) continue;
-    const e=enriched.get(p.externalId);
+    const candidate=enriched.get(p.externalId);
+    const fingerprint=scfProductFingerprint({userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:scfEnrichmentVariants(p.variants)});
+    const e=candidate?.sourceFingerprint===fingerprint?candidate:undefined;
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
     const description=((p.description||p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
@@ -82,7 +85,9 @@ export async function buildPaidAdsRows(integrationId:string) {
   const rows=[];
   for(const p of products) {
     if(p.productStatus!=="ACTIVE"||!p.vendor||!p.productUrl||!httpsUrl(p.productUrl))continue;
-    const e=enriched.get(p.externalId);
+    const candidate=enriched.get(p.externalId);
+    const fingerprint=scfProductFingerprint({userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:scfEnrichmentVariants(p.variants)});
+    const e=candidate?.sourceFingerprint===fingerprint?candidate:undefined;
     const decision=evaluateScfProduct(p,config,e?.status==="COMPLETED");
     if(!decision.eligible)continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];

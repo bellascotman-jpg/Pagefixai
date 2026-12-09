@@ -1,5 +1,5 @@
-import Link from "next/link";
 "use client";
+import Link from "next/link";
 import { useCallback,useEffect,useMemo,useState } from "react";
 
 type Product={id:string;title:string;enrichment:{status:string;approvedForFeeds:boolean;aiUseCases:string[];aiTargetPersona:string|null;aiProblemSolved:string|null;aiCompatibilityNotes:string|null;aiComparisonSummary:string|null;validationNotes:string[]}|null;price:string|null;currency:string|null;inventoryQuantity:number|null;availability:string;costOfGoods:string|null;shippingCost:string|null;returnRatePercent:string|null;unitsSold30d:number|null;daysSinceLastSale:number|null;decision:{status:string;reasons:string[];labels:string[];marginPercent:number|null}};

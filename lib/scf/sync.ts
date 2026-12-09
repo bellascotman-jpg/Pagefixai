@@ -30,7 +30,7 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
     const [existingEnrichments, activeJobs] = await Promise.all([
       db.scfEnrichedProduct.findMany({
         where: { userId, storeIntegrationId: integrationId },
-        select: { productExternalId: true, sourceFingerprint: true, status: true },
+        select: { productExternalId: true, sourceFingerprint: true, status: true, approvedForFeeds: true },
       }),
       db.scfJob.findMany({
         where: { userId, storeIntegrationId: integrationId, status: { in: ["QUEUED", "RUNNING"] } },
@@ -59,7 +59,7 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
         const enrichmentInput = { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, description: p.description, vendor: p.vendor, productType: p.productType, variants: scfEnrichmentVariants(p.variants) };
         const existingEnrichment = enrichmentMap.get(p.externalId);
         const needsEnrichment = !existingEnrichment || existingEnrichment.sourceFingerprint !== scfProductFingerprint(enrichmentInput);
-        const decision = evaluateScfProduct(snapshot, config, existingEnrichment?.status === "COMPLETED");
+        const decision = evaluateScfProduct(snapshot, config, existingEnrichment?.status === "COMPLETED" && existingEnrichment.approvedForFeeds);
         if (decision.status === "ELIGIBLE") eligible++;
         if (decision.status === "SUPPRESSED") suppressed++;
         if (p.status === "ACTIVE" && process.env.OPENAI_API_KEY && needsEnrichment && !activeJobIds.has(p.externalId)) await db.scfJob.upsert({

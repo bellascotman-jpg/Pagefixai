@@ -37,7 +37,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
 
   const active = audit.status === 'QUEUED' || audit.status === 'RUNNING';
   const latestJob = audit.jobs[0];
-  const incompleteScan = incompleteScan;
+  const incompleteScan = audit.findings.some(f => f.title === 'This page could not be fully scanned.');
   const reportFindings = audit.findings.filter(f => f.title !== 'This page could not be fully scanned.');
   const page = audit.pages[0];
   const scorecard = buildCommerceClarityScorecard({ category: audit.category, buyerQuestions: audit.buyerQuestions, findings: reportFindings });
@@ -93,7 +93,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
 
       {audit.status === 'COMPLETED' && <>
         <AuditSeverityChart findings={reportFindings} />
-        {audit.findings.some(f => f.title === 'This page could not be fully scanned.') && <div className="error-box" role="status"><strong>This page could not be fully scanned.</strong><p>The fetched HTML did not contain enough page signals to assess missing items reliably. Missing-item errors were suppressed.</p></div>}
+        {incompleteScan && <div className="error-box" role="status"><strong>This page could not be fully scanned.</strong><p>The fetched HTML did not contain enough page signals to assess missing items reliably. Missing-item errors were suppressed.</p></div>}
         <div className="grid grid-3" style={{ marginTop: 24 }}>
           <div className="card"><div className="label">Findings</div><div className="stat">{reportFindings.length}</div></div>
           <div className="card"><div className="label">Evidence items</div><div className="stat">{audit.evidence.length}</div></div>

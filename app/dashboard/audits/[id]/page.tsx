@@ -92,8 +92,8 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
       </div>}
 
       {audit.status === 'COMPLETED' && <>
-        <AuditSeverityChart findings={reportFindings} />
         {incompleteScan && <div className="error-box" role="status"><strong>This page could not be fully scanned.</strong><p>The fetched HTML did not contain enough page signals to assess missing items reliably. Missing-item errors were suppressed.</p></div>}
+        <AuditSeverityChart findings={reportFindings} />
         <div className="grid grid-3" style={{ marginTop: 24 }}>
           <div className="card"><div className="label">Findings</div><div className="stat">{reportFindings.length}</div></div>
           <div className="card"><div className="label">Evidence items</div><div className="stat">{audit.evidence.length}</div></div>

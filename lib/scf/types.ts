@@ -3,6 +3,7 @@ export type ScfVariant = {
   title: string;
   sku: string | null;
   barcode: string | null;
+  imageUrl: string | null;
   price: string | null;
   inventoryQuantity: number | null;
   availableForSale: boolean;

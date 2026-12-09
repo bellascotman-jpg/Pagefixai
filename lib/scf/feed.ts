@@ -71,7 +71,21 @@ export async function getDiscoveryKit(integrationId:string, token:string) {
   const {config,products}=await loadContext(integrationId);
   const urls=products.filter(p=>p.productStatus==="ACTIVE").map(p=>p.productUrl).filter((v):v is string=>Boolean(v&&httpsUrl(v)));
   return {
-    llmsTxt:"# "+config.storeName+"\n\nProduct catalog for "+config.storeName+".\n\n## Product pages\n"+urls.slice(0,500).map(url=>"- "+url).join("\n")+"\n\n## Machine-readable catalog\n- JSON: /api/scf/feeds/"+integrationId+"/ai-catalog.json?token="+encodeURIComponent(token)+"\n- JSONL: /api/scf/feeds/"+integrationId+"/ai-catalog.jsonl?token="+encodeURIComponent(token)+"\n- XML: /api/scf/feeds/"+integrationId+"/ai-catalog.xml?token="+encodeURIComponent(token)\n\nAlways verify current price and availability on the product page.\n",
+    llmsTxt: [
+      "# "+config.storeName,
+      "",
+      "Product catalog for "+config.storeName+".",
+      "",
+      "## Product pages",
+      ...urls.slice(0,500).map(url=>"- "+url),
+      "",
+      "## Machine-readable catalog",
+      "- JSON: /api/scf/feeds/"+integrationId+"/ai-catalog.json?token="+encodeURIComponent(token),
+      "- JSONL: /api/scf/feeds/"+integrationId+"/ai-catalog.jsonl?token="+encodeURIComponent(token),
+      "- XML: /api/scf/feeds/"+integrationId+"/ai-catalog.xml?token="+encodeURIComponent(token),
+      "",
+      "Always verify current price and availability on the product page."
+    ].join("\n"),
     robotsGuidance:"Allow verified search and user-directed retrieval crawlers to access public product pages and product images. Do not block CSS, JavaScript, images, or product URLs required to render product details. Review each crawler's current published user-agent and policy before changing robots.txt.",
     productPageChecklist:["Render Product and Offer JSON-LD in the initial HTML for each product page.","Keep name, image, price, currency and availability synchronized with the visible page.","Use canonical, publicly accessible product URLs and image URLs.","Expose product pages in the XML sitemap and avoid login walls on public product information.","Keep merchant shipping, return and contact policies visible and accurate."],
     llmsTxtUrl:"/api/scf/discovery/"+integrationId+"/llms.txt",

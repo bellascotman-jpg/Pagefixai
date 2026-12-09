@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
-import { readShopifyCatalog } from "./shopify";
+import { readShopifyCatalog, readShopifySalesMetrics } from "./shopify";
 import { evaluateScfProduct } from "./firewall";
 import { persistScfRuleSet } from "./rules";
 import { scfProductFingerprint } from "./enrichment";
@@ -73,6 +73,38 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
     return { productsSeen: products.length, productsEligible: eligible, productsSuppressed: suppressed, syncLogId: log.id };
   } catch (error) {
     await db.scfFeedSyncLog.update({ where: { id: log.id }, data: { status: "FAILED", errorCode: error instanceof Error ? error.message.slice(0, 120) : "SCF_SYNC_FAILED", completedAt: new Date() } });
+    throw error;
+  }
+}
+
+
+export async function syncScfSalesMetrics(userId: string, integrationId: string) {
+  const integration = await db.storeIntegration.findFirst({
+    where: { id: integrationId, userId, platform: "SHOPIFY", status: { not: "DISCONNECTED" } },
+  });
+  if (!integration) throw new Error("SHOPIFY_INTEGRATION_NOT_FOUND");
+  const log = await db.scfFeedSyncLog.create({data:{userId,storeIntegrationId:integrationId,trigger:"orders_30d",status:"RUNNING"}});
+  try {
+    const result = await readShopifySalesMetrics(integration);
+    const products = await db.scfProductSnapshot.findMany({
+      where:{userId,storeIntegrationId:integrationId,productStatus:"ACTIVE"},
+      select:{id:true,externalId:true},
+    });
+    const concurrency=8;
+    for(let offset=0;offset<products.length;offset+=concurrency){
+      await Promise.all(products.slice(offset,offset+concurrency).map(async product=>{
+        const metric=result.metrics.get(product.externalId);
+        await db.scfProductSnapshot.updateMany({
+          where:{id:product.id,userId,storeIntegrationId:integrationId},
+          data:{unitsSold30d:metric?.unitsSold30d??0,daysSinceLastSale:metric?.daysSinceLastSale??90},
+        });
+      }));
+    }
+    await db.scfFeedSyncLog.update({where:{id:log.id},data:{status:"COMPLETED",productsSeen:products.length,completedAt:new Date()}});
+    return {ordersSeen:result.ordersSeen,productsUpdated:products.length,windowDays:result.windowDays};
+  } catch(error) {
+    const code=error instanceof Error?error.message.slice(0,120):"SCF_ORDER_METRICS_FAILED";
+    await db.scfFeedSyncLog.update({where:{id:log.id},data:{status:"FAILED",errorCode:code,completedAt:new Date()}});
     throw error;
   }
 }

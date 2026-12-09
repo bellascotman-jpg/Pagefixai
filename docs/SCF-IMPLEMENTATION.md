@@ -41,7 +41,7 @@ Enrichment uses the server-side OpenAI Responses API only when OPENAI_API_KEY is
 - SCF_DAILY_TOKEN_LIMIT (default 30000 tokens per user per day)
 - SCF_JOBS_PER_RUN (default 2, maximum 2)
 
-Generated attributes pass conservative source-term and risky-claim filters. This is not a guarantee of semantic truth; merchants should review generated claims before relying on them in customer-facing descriptions.
+Generated attributes pass conservative source-term and risky-claim filters, but this is not a guarantee of semantic truth. Enrichment is excluded from public feeds until a merchant reviews and explicitly approves it in the dashboard. Regenerating enrichment automatically revokes the previous approval.
 
 ## Scheduling
 

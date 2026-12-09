@@ -1,0 +1,81 @@
+import { createHash } from "node:crypto";
+import { db } from "@/lib/db";
+
+type ProductInput = { userId: string; storeIntegrationId: string; externalId: string; title: string; description: string | null; vendor: string | null; productType: string | null; variants: unknown };
+const MAX_TOKENS_PER_DAY = Math.max(1000, Number(process.env.SCF_DAILY_TOKEN_LIMIT || 30000));
+const MAX_JOBS_PER_RUN = Math.min(10, Math.max(1, Number(process.env.SCF_JOBS_PER_RUN || 5)));
+const MODEL = process.env.SCF_OPENAI_MODEL || "gpt-4.1-mini";
+const fingerprint = (p: ProductInput) => createHash("sha256").update(JSON.stringify(p)).digest("hex");
+const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
+
+async function enrich(product: ProductInput) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("SCF_AI_PROVIDER_NOT_CONFIGURED");
+  const used = await db.scfEnrichedProduct.aggregate({
+    where: { userId: product.userId, updatedAt: { gte: new Date(new Date().setHours(0,0,0,0)) } },
+    _sum: { inputTokens: true, outputTokens: true },
+  });
+  const usedTokens = (used._sum.inputTokens ?? 0) + (used._sum.outputTokens ?? 0);
+  if (usedTokens >= MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST", headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL, store: false, max_output_tokens: 900,
+      input: [
+        { role: "system", content: "You are a factual commerce catalog enrichment engine. Use only facts explicitly present in supplied product data. Do not infer medical, safety, compatibility, material, performance, size, sustainability, origin, certification, or warranty claims. If unsupported, return an empty string or empty list. Never invent facts." },
+        { role: "user", content: "Return a JSON object with ai_use_cases (array), ai_target_persona, ai_problem_solved, ai_compatibility_notes, ai_comparison_summary. Use only these source facts: " + JSON.stringify({title:product.title,description:product.description,brand:product.vendor,category:product.productType,variants:product.variants}) }
+      ],
+      text: { format: { type: "json_schema", name: "scf_product_enrichment", strict: true, schema: {
+        type: "object", additionalProperties: false,
+        required: ["ai_use_cases","ai_target_persona","ai_problem_solved","ai_compatibility_notes","ai_comparison_summary"],
+        properties: { ai_use_cases: {type:"array",items:{type:"string"},maxItems:5}, ai_target_persona:{type:"string"}, ai_problem_solved:{type:"string"}, ai_compatibility_notes:{type:"string"}, ai_comparison_summary:{type:"string"} }
+      }}}
+    }),
+    signal: AbortSignal.timeout(45000),
+  });
+  if (!response.ok) throw new Error("SCF_AI_PROVIDER_HTTP_" + response.status);
+  const payload = await response.json() as { output_text?: string; usage?: { input_tokens?: number; output_tokens?: number } };
+  if (!payload.output_text) throw new Error("SCF_AI_EMPTY_RESPONSE");
+  const parsed = JSON.parse(payload.output_text) as Record<string, unknown>;
+  const inputTokens = payload.usage?.input_tokens ?? 0, outputTokens = payload.usage?.output_tokens ?? 0;
+  if (usedTokens + inputTokens + outputTokens > MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
+  const useCases = Array.isArray(parsed.ai_use_cases) ? parsed.ai_use_cases.filter((v): v is string => typeof v === "string").slice(0,5).map(v => v.slice(0,180)) : [];
+  const values = {
+    aiUseCases: useCases, aiTargetPersona: clean(parsed.ai_target_persona,240),
+    aiProblemSolved: clean(parsed.ai_problem_solved,400), aiCompatibilityNotes: clean(parsed.ai_compatibility_notes,400),
+    aiComparisonSummary: clean(parsed.ai_comparison_summary,400),
+  };
+  const hasData = useCases.length > 0 || Object.values(values).some(v => typeof v === "string" && v.length > 0);
+  await db.scfEnrichedProduct.upsert({
+    where: { storeIntegrationId_productExternalId: {storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId} },
+    create: {userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,sourceFingerprint:fingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?[]:["Source data did not support additional product claims."]},
+    update: {sourceFingerprint:fingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?[]:["Source data did not support additional product claims."]},
+  });
+}
+
+export async function processScfJobs() {
+  const jobs = await db.scfJob.findMany({where:{status:"QUEUED",availableAt:{lte:new Date()}},orderBy:{createdAt:"asc"},take:MAX_JOBS_PER_RUN});
+  let completed=0, failed=0, skipped=0;
+  for (const job of jobs) {
+    await db.scfJob.update({where:{id:job.id},data:{status:"RUNNING",startedAt:new Date(),attempts:{increment:1}}});
+    try {
+      if (job.jobType !== "ENRICH_PRODUCT" || !job.productExternalId) throw new Error("SCF_JOB_TYPE_UNSUPPORTED");
+      const p = await db.scfProductSnapshot.findFirst({where:{userId:job.userId,storeIntegrationId:job.storeIntegrationId,externalId:job.productExternalId}});
+      if (!p) throw new Error("SCF_PRODUCT_NOT_FOUND");
+      const input: ProductInput = {userId:p.userId,storeIntegrationId:p.storeIntegrationId,externalId:p.externalId,title:p.title,description:p.description,vendor:p.vendor,productType:p.productType,variants:p.variants};
+      const current = await db.scfEnrichedProduct.findUnique({where:{storeIntegrationId_productExternalId:{storeIntegrationId:job.storeIntegrationId,productExternalId:job.productExternalId}}});
+      if (current?.sourceFingerprint === fingerprint(input) && current.status === "COMPLETED") {
+        await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date()}}); skipped++; continue;
+      }
+      await enrich(input);
+      await db.scfJob.update({where:{id:job.id},data:{status:"COMPLETED",completedAt:new Date(),errorCode:null}}); completed++;
+    } catch (error) {
+      const code = error instanceof Error ? error.message.slice(0,120) : "SCF_JOB_FAILED";
+      const terminal = job.attempts + 1 >= job.maxAttempts || code === "SCF_AI_PROVIDER_NOT_CONFIGURED" || code === "SCF_DAILY_TOKEN_BUDGET_EXHAUSTED";
+      await db.scfJob.update({where:{id:job.id},data:{status:terminal?"FAILED":"QUEUED",availableAt:new Date(Date.now()+Math.min(3600000,30000*2**job.attempts)),errorCode:code,completedAt:terminal?new Date():null}});
+      failed++;
+    }
+    await new Promise(resolve => setTimeout(resolve,1100));
+  }
+  return {processed:jobs.length,completed,failed,skipped,configured:Boolean(process.env.OPENAI_API_KEY),dailyTokenLimit:MAX_TOKENS_PER_DAY};
+}

@@ -13,7 +13,8 @@ export function verifyFeedToken(token:string, expected:string|null) {
 const httpsUrl = (value:string|null) => Boolean(value && /^https:\/\//i.test(value));
 const money = (value:unknown,currency:string|null) => {
   const n=Number(value);
-  return Number.isFinite(n) && n>0 && currency ? n.toFixed(2)+" "+currency.toUpperCase() : null;
+  if (!Number.isFinite(n) || n<=0 || !currency) return null;
+  try { const digits=new Intl.NumberFormat("en-US",{style:"currency",currency:currency.toUpperCase()}).resolvedOptions().maximumFractionDigits; return n.toFixed(digits)+" "+currency.toUpperCase(); } catch { return null; }
 };
 async function loadContext(integrationId:string) {
   const config=await db.scfFeedConfig.findUnique({where:{storeIntegrationId:integrationId}});

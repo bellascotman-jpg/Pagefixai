@@ -51,6 +51,7 @@ export type ScfFeedRow = {
   listing_has_variations: boolean;
   variant_dict?: Record<string, string>;
   is_eligible_search: boolean;
+  is_eligible_checkout: boolean;
   custom_label_0?: string;
   custom_label_1?: string;
   custom_label_2?: string;

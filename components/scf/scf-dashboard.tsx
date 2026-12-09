@@ -47,7 +47,7 @@ const shopifyJsonLdSnippet = [
 '    "url": {{ canonical_url | json }},',
 '    "priceCurrency": {{ cart.currency.iso_code | json }},',
 '    "price": {{ product.selected_or_first_available_variant.price | divided_by: 100.0 | json }},',
-'    "availability": "{% if product.selected_or_first_available_variant.available %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}",',
+'    "availability": "{% if product.selected_or_first_available_variant.available %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}"',
 '  }',
 '}',
 '</script>',

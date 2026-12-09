@@ -30,6 +30,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
   const {config,products,enriched}=await loadContext(integrationId);
   const rows:ScfFeedRow[]=[];
   for(const p of products) {
+    if(p.productStatus!=="ACTIVE") continue;
     if(!p.productUrl || !httpsUrl(p.productUrl) || !p.imageUrl || !httpsUrl(p.imageUrl) || !p.price || !p.currency) continue;
     const e=enriched.get(p.externalId);
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
@@ -55,6 +56,7 @@ export async function buildPaidAdsRows(integrationId:string) {
   const {config,products,enriched}=await loadContext(integrationId);
   const rows=[];
   for(const p of products) {
+    if(p.productStatus!=="ACTIVE") continue;
     const e=enriched.get(p.externalId);
     const decision=evaluateScfProduct(p,config,e?.status==="COMPLETED");
     if(!decision.eligible) continue;
@@ -67,7 +69,7 @@ export async function buildPaidAdsRows(integrationId:string) {
 
 export async function getDiscoveryKit(integrationId:string, token:string) {
   const {config,products}=await loadContext(integrationId);
-  const urls=products.map(p=>p.productUrl).filter((v):v is string=>Boolean(v&&httpsUrl(v)));
+  const urls=products.filter(p=>p.productStatus==="ACTIVE").map(p=>p.productUrl).filter((v):v is string=>Boolean(v&&httpsUrl(v)));
   return {
     llmsTxt:"# "+config.storeName+"\n\nProduct catalog for "+config.storeName+".\n\n## Product pages\n"+urls.slice(0,500).map(url=>"- "+url).join("\n")+"\n\n## Machine-readable catalog\n- JSON: /api/scf/feeds/"+integrationId+"/ai-catalog.json?token="+encodeURIComponent(token)+"\n- JSONL: /api/scf/feeds/"+integrationId+"/ai-catalog.jsonl?token="+encodeURIComponent(token)+"\n- XML: /api/scf/feeds/"+integrationId+"/ai-catalog.xml?token="+encodeURIComponent(token)\n\nAlways verify current price and availability on the product page.\n",
     robotsGuidance:"Allow verified search and user-directed retrieval crawlers to access public product pages and product images. Do not block CSS, JavaScript, images, or product URLs required to render product details. Review each crawler's current published user-agent and policy before changing robots.txt.",

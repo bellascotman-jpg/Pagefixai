@@ -22,12 +22,12 @@ function groundedClaim(value: unknown, sourceText: string, max: number) {
 async function enrich(product: ProductInput) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("SCF_AI_PROVIDER_NOT_CONFIGURED");
-  const used = await db.scfEnrichedProduct.aggregate({
-    where: { userId: product.userId, updatedAt: { gte: new Date(new Date().setHours(0,0,0,0)) } },
+  const used = await db.scfAiUsage.aggregate({
+    where: { userId: product.userId, createdAt: { gte: new Date(new Date().setHours(0,0,0,0)) } },
     _sum: { inputTokens: true, outputTokens: true },
   });
   const usedTokens = (used._sum.inputTokens ?? 0) + (used._sum.outputTokens ?? 0);
-  if (usedTokens >= MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
+  if (usedTokens + 3000 > MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST", headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
     body: JSON.stringify({
@@ -50,6 +50,7 @@ async function enrich(product: ProductInput) {
   if (!outputText) throw new Error("SCF_AI_EMPTY_RESPONSE");
   const parsed = JSON.parse(outputText) as Record<string, unknown>;
   const inputTokens = payload.usage?.input_tokens ?? 0, outputTokens = payload.usage?.output_tokens ?? 0;
+  await db.scfAiUsage.create({data:{userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,model:MODEL,inputTokens,outputTokens}});
   if (usedTokens + inputTokens + outputTokens > MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
   const useCases = Array.isArray(parsed.ai_use_cases) ? parsed.ai_use_cases.filter((v): v is string => typeof v === "string").slice(0,5).map(v => v.slice(0,180)) : [];
   const values = {

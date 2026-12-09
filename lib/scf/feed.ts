@@ -80,7 +80,7 @@ export async function buildPaidAdsRows(integrationId:string) {
       rows.push({
         id:v.id,title:variants.length?p.title+" - "+v.title:p.title,description:p.description||p.title,
         url:variantUrl.toString(),image_url:imageUrl,price,availability:"in_stock",brand:p.vendor,
-        item_group_id:p.externalId,size:optionMap.size??"",color:optionMap.color??"",
+        item_group_id:p.externalId,size:optionMap.size??"",color:optionMap.color??"",product_type:p.productType??"",gtin:v.barcode&&/^\\d{8,14}$/.test(v.barcode.replace(/[ -]/g,""))?v.barcode.replace(/[ -]/g,""):"",
         custom_labels:decision.labels,custom_label_0:decision.labels[0]??"",custom_label_1:decision.labels[1]??"",
         custom_label_2:decision.labels[2]??"",custom_label_3:decision.labels[3]??"",custom_label_4:decision.labels[4]??"",
         margin_percent:decision.marginPercent,
@@ -97,7 +97,7 @@ export async function toGoogleShoppingXml(integrationId:string) {
   const item=(r:typeof rows[number])=>{
     const labels=[r.custom_label_0,r.custom_label_1,r.custom_label_2,r.custom_label_3,r.custom_label_4]
       .map((value,index)=>value?"<g:custom_label_"+index+">"+esc(value)+"</g:custom_label_"+index+">":"").join("");
-    return "<item><g:id>"+esc(r.id)+"</g:id><g:item_group_id>"+esc(r.item_group_id)+"</g:item_group_id>"+(r.gtin?"<g:gtin>"+esc(r.gtin)+"</g:gtin>":"")+"<g:title>"+esc(r.title)+"</g:title><g:description>"+esc(r.description)+"</g:description><g:link>"+esc(r.url)+"</g:link><g:image_link>"+esc(r.image_url)+"</g:image_link><g:availability>"+r.availability+"</g:availability><g:price>"+esc(r.price)+"</g:price><g:brand>"+esc(r.brand)+"</g:brand>"+(r.size?"<g:size>"+esc(r.size)+"</g:size>":"")+(r.color?"<g:color>"+esc(r.color)+"</g:color>":"")+labels+"</item>";
+    return "<item><g:id>"+esc(r.id)+"</g:id><g:item_group_id>"+esc(r.item_group_id)+"</g:item_group_id>"+(r.gtin?"<g:gtin>"+esc(r.gtin)+"</g:gtin>":"")+"<g:title>"+esc(r.title)+"</g:title><g:description>"+esc(r.description)+"</g:description><g:link>"+esc(r.url)+"</g:link><g:image_link>"+esc(r.image_url)+"</g:image_link><g:availability>"+r.availability+"</g:availability><g:price>"+esc(r.price)+"</g:price><g:brand>"+esc(r.brand)+"</g:brand>"+(r.gtin?"<g:gtin>"+esc(r.gtin)+"</g:gtin>":"")+(r.product_type?"<g:product_type>"+esc(r.product_type)+"</g:product_type>":"")+(r.size?"<g:size>"+esc(r.size)+"</g:size>":"")+(r.color?"<g:color>"+esc(r.color)+"</g:color>":"")+labels+"</item>";
   };
   const home=config.sellerUrl??("https://"+integration.shopDomain);
   return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>'+esc(config.storeName)+'</title><link>'+esc(home)+'</link><description>Products approved by the PageFixerAI profit and inventory firewall.</description>'+rows.map(item).join("")+'</channel></rss>';

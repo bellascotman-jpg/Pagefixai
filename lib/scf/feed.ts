@@ -20,9 +20,11 @@ async function loadContext(integrationId:string) {
   const config=await db.scfFeedConfig.findUnique({where:{storeIntegrationId:integrationId}});
   if(!config || !config.feedEnabled) throw new Error("SCF_FEED_NOT_ENABLED");
   if(!config.storeCountry || !config.targetCountries.length) throw new Error("SCF_FEED_GEO_SETTINGS_REQUIRED");
+  const integration=await db.storeIntegration.findUnique({where:{id:integrationId},select:{shopDomain:true}});
+  if(!integration)throw new Error("SCF_STORE_NOT_FOUND");
   const products=await db.scfProductSnapshot.findMany({where:{storeIntegrationId:integrationId},orderBy:{title:"asc"}});
   const enrichments=await db.scfEnrichedProduct.findMany({where:{storeIntegrationId:integrationId,status:"COMPLETED"}});
-  return {config,products,enriched:new Map(enrichments.map(e=>[e.productExternalId,e]))};
+  return {config,products,integration,enriched:new Map(enrichments.map(e=>[e.productExternalId,e]))};
 }
 const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name,o.value]));
 
@@ -84,7 +86,7 @@ export async function buildPaidAdsRows(integrationId:string) {
 }
 
 export async function toGoogleShoppingXml(integrationId:string) {
-  const {config}=await loadContext(integrationId);
+  const {config,integration}=await loadContext(integrationId);
   const rows=await buildPaidAdsRows(integrationId);
   const esc=(v:unknown)=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
   const item=(r:typeof rows[number])=>{
@@ -92,7 +94,7 @@ export async function toGoogleShoppingXml(integrationId:string) {
       .map((value,index)=>value?"<g:custom_label_"+index+">"+esc(value)+"</g:custom_label_"+index+">":"").join("");
     return "<item><g:id>"+esc(r.id)+"</g:id><g:item_group_id>"+esc(r.item_group_id)+"</g:item_group_id><g:title>"+esc(r.title)+"</g:title><g:description>"+esc(r.description)+"</g:description><g:link>"+esc(r.url)+"</g:link><g:image_link>"+esc(r.image_url)+"</g:image_link><g:availability>"+r.availability+"</g:availability><g:price>"+esc(r.price)+"</g:price><g:brand>"+esc(r.brand)+"</g:brand>"+(r.size?"<g:size>"+esc(r.size)+"</g:size>":"")+(r.color?"<g:color>"+esc(r.color)+"</g:color>":"")+labels+"</item>";
   };
-  const home=rows[0]?.url??"https://"+config.storeIntegrationId;
+  const home=config.sellerUrl??("https://"+integration.shopDomain);
   return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>'+esc(config.storeName)+'</title><link>'+esc(home)+'</link><description>Products approved by the PageFixerAI profit and inventory firewall.</description>'+rows.map(item).join("")+'</channel></rss>';
 }
 export async function getDiscoveryKit(integrationId:string, token:string) {

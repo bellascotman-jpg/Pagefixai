@@ -31,7 +31,8 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
   for(const p of products) {
     if(!p.productUrl || !httpsUrl(p.productUrl) || !p.imageUrl || !httpsUrl(p.imageUrl) || !p.price || !p.currency) continue;
     const e=enriched.get(p.externalId);
-    const description=(e?.aiProblemSolved ? (p.description || p.title)+" "+e.aiProblemSolved : p.description || p.title).slice(0,5000);
+    const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
+    const description=((p.description || p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
     const variants=Array.isArray(p.variants) ? p.variants as unknown as ScfVariant[] : [];
     const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null}];
     for(const v of candidates) {

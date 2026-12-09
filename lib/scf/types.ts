@@ -53,6 +53,9 @@ export type ScfFeedRow = {
   store_country: string;
   group_id: string;
   listing_has_variations: boolean;
+  item_group_title?: string;
+  size?: string;
+  color?: string;
   variant_dict?: Record<string, string>;
   is_eligible_search: boolean;
   is_eligible_checkout: boolean;

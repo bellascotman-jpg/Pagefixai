@@ -42,12 +42,14 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
   else if (returns > maximumReturns) reasons.push(`Return rate ${returns.toFixed(1)}% exceeds the configured ${maximumReturns}% maximum.`);
 
   if (product.availability === "out_of_stock" || product.inventoryQuantity === 0) reasons.push("The product is out of stock.");
+  else if (product.availability === "unknown" || product.inventoryQuantity === null) { needsReview = true; reasons.push("Inventory availability is unknown; confirm stock before paid promotion."); }
   const variants = Array.isArray(product.variants) ? product.variants as ScfVariant[] : [];
   const coreSizes = config.coreSizes.map(s => s.trim().toLowerCase()).filter(Boolean);
   if (coreSizes.length && variants.length) {
     const coreVariants = variants.filter(v => v.selectedOptions.some(o => o.name.toLowerCase().includes("size") && coreSizes.includes(o.value.toLowerCase())));
     if (!coreVariants.length) { needsReview = true; reasons.push("Configured core sizes could not be matched to product variants."); }
     else {
+      if (coreVariants.some(v => v.inventoryQuantity === null)) { needsReview = true; reasons.push("Inventory quantity is unknown for one or more core-size variants."); }
       const unavailable = coreVariants.filter(v => !v.availableForSale || v.inventoryQuantity === 0).length;
       const percentage = unavailable / coreVariants.length * 100;
       if (percentage >= sizeThreshold) { reasons.push(`${percentage.toFixed(0)}% of core-size variants are unavailable.`); labels.push("broken_size_curve"); }

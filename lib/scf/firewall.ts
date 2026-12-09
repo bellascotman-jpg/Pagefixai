@@ -9,7 +9,7 @@ type Config = {
 };
 type Product = {
   price: unknown; costOfGoods: unknown; shippingCost: unknown; returnRatePercent: unknown;
-  inventoryQuantity: number | null; availability: string; variants: unknown;
+  inventoryQuantity: number | null; availability: string; variants: unknown; unitsSold30d?: number | null; daysSinceLastSale?: number | null;
 };
 const numberOrNull = (value: unknown) => {
   if (value === null || value === undefined || value === "") return null;
@@ -55,6 +55,9 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
   } else if (coreSizes.length && !variants.length) {
     needsReview = true; reasons.push("Variant-level inventory is unavailable for the configured size-curve rule.");
   }
+  const slowMoverThreshold = numberOrNull(config.slowMoverUnits30dThreshold) ?? 2;
+  if (product.unitsSold30d !== null && product.unitsSold30d !== undefined && product.unitsSold30d <= slowMoverThreshold) labels.push("slow_mover");
+  if (product.daysSinceLastSale !== null && product.daysSinceLastSale !== undefined && product.daysSinceLastSale >= 30) labels.push("slow_mover");
   if (enriched) labels.push("ai_enriched");
 
   const hardSuppression = reasons.some(r => r.includes("below the configured") || r.includes("exceeds the configured") || r === "The product is out of stock." || r.includes("core-size variants are unavailable"));

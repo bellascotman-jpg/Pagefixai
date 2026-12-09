@@ -9,7 +9,7 @@ type ShopifyPage = { products: { nodes: Array<{
   variants: { nodes: Array<{ id: string; title: string; sku: string | null; price: string;
     inventoryQuantity: number | null; availableForSale: boolean; selectedOptions: { name: string; value: string }[];
     inventoryItem: { unitCost: { amount: string; currencyCode: string } | null } | null;
-  }> };
+  }>; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
 }>; pageInfo: { hasNextPage: boolean; endCursor: string | null } } };
 
 function plainText(html: string | null) {
@@ -42,17 +42,31 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
           nodes { id title descriptionHtml vendor productType onlineStoreUrl totalInventory
             featuredImage { url } priceRangeV2 { minVariantPrice { amount currencyCode } }
             variants(first: 100) { nodes { id title sku price inventoryQuantity availableForSale selectedOptions { name value }
-              inventoryItem { unitCost { amount currencyCode } } } }
+              inventoryItem { unitCost { amount currencyCode } } } pageInfo { hasNextPage endCursor } }
           }
           pageInfo { hasNextPage endCursor }
         }
       }`, { after: cursor });
     for (const p of data.products.nodes) {
-      const variants: ScfVariant[] = p.variants.nodes.map(v => ({
+      const normalizeVariant = (v: ShopifyPage["products"]["nodes"][number]["variants"]["nodes"][number]): ScfVariant => ({
         id: v.id, title: v.title, sku: v.sku, price: v.price || null,
         inventoryQuantity: v.inventoryQuantity, availableForSale: Boolean(v.availableForSale),
         selectedOptions: v.selectedOptions, costOfGoods: v.inventoryItem?.unitCost?.amount ?? null,
-      }));
+      });
+      const variants: ScfVariant[] = p.variants.nodes.map(normalizeVariant);
+      let variantCursor = p.variants.pageInfo.endCursor;
+      for (let variantPage = 0; p.variants.pageInfo.hasNextPage && variantPage < 20; variantPage++) {
+        if (!variantCursor) throw new Error("SHOPIFY_VARIANT_CURSOR_MISSING");
+        const more = await queryShopify<{ product: { variants: { nodes: ShopifyPage["products"]["nodes"][number]["variants"]["nodes"]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } }>(
+          integration.shopDomain, credentials.accessToken,
+          "query ScfProductVariants($id: ID!, $after: String) { product(id: $id) { variants(first: 100, after: $after) { nodes { id title sku price inventoryQuantity availableForSale selectedOptions { name value } inventoryItem { unitCost { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }",
+          { id: p.id, after: variantCursor }
+        );
+        variants.push(...more.product.variants.nodes.map(normalizeVariant));
+        variantCursor = more.product.variants.pageInfo.endCursor;
+        if (!more.product.variants.pageInfo.hasNextPage) break;
+        if (variantPage === 19) throw new Error("SHOPIFY_VARIANT_PAGE_LIMIT_REACHED");
+      }
       const currency = p.priceRangeV2?.minVariantPrice.currencyCode ?? null;
       const price = p.priceRangeV2?.minVariantPrice.amount ?? null;
       const inventory = p.totalInventory;

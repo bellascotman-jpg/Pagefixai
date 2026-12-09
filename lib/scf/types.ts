@@ -42,6 +42,7 @@ export type ScfFeedRow = {
   url: string;
   brand: string;
   seller_name: string;
+  seller_url?: string;
   image_url: string;
   availability: "in_stock" | "out_of_stock" | "pre_order" | "backorder" | "unknown";
   price: string;

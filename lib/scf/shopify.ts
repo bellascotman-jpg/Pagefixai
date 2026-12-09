@@ -69,7 +69,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
       }
       const currency = p.priceRangeV2?.minVariantPrice.currencyCode ?? null;
       const price = p.priceRangeV2?.minVariantPrice.amount ?? null;
-      const inventory = p.totalInventory;
+      const inventory = p.totalInventory ?? (variants.length && variants.every(v => v.inventoryQuantity !== null) ? variants.reduce((total,v) => total + (v.inventoryQuantity ?? 0),0) : null);
       products.push({
         externalId: p.id, title: p.title, description: plainText(p.descriptionHtml), vendor: p.vendor,
         productType: p.productType, productUrl: p.onlineStoreUrl, imageUrl: p.featuredImage?.url ?? null,

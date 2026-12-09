@@ -43,7 +43,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
       const price=money(v.price ?? p.price,p.currency); if(!price) continue;
       const availability=v.inventoryQuantity===null ? "unknown" : v.inventoryQuantity>0 && v.availableForSale ? "in_stock" : v.availableForSale ? "unknown" : "out_of_stock";
       rows.push({
-        item_id:v.id,title:variants.length ? p.title+" - "+v.title : p.title,description,url:p.productUrl,
+        item_id:v.id,title:variants.length ? p.title+" - "+v.title : p.title,description,url:p.productUrl!,
         brand:p.vendor,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
         target_countries:config.targetCountries,store_country:config.storeCountry!,group_id:p.externalId,
         listing_has_variations:variants.length>1,variant_dict:variants.length?options(v):undefined,

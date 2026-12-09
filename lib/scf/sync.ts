@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { readShopifyCatalog } from "./shopify";
 import { evaluateScfProduct } from "./firewall";
+import { persistScfRuleSet } from "./rules";
 
 export async function syncScfCatalog(userId: string, integrationId: string, trigger = "manual") {
   const integration = await db.storeIntegration.findFirst({
@@ -16,6 +17,7 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
       create: { userId, storeIntegrationId: integrationId, storeName: integration.store.name || integration.shopDomain },
       update: { userId, storeName: integration.store.name || integration.shopDomain },
     });
+    await persistScfRuleSet(config);
     let eligible = 0, suppressed = 0;
     for (const p of products) {
       const snapshot = await db.scfProductSnapshot.upsert({

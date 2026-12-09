@@ -35,13 +35,13 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
   await validateAuditUrl(`https://${integration.shopDomain}`);
   const products: ScfProduct[] = [];
   let cursor: string | null = null;
-  for (let page = 0; page < 10; page++) {
+  for (let page = 0; page < 40; page++) {
     const data: ShopifyPage = await queryShopify<ShopifyPage>(integration.shopDomain, credentials.accessToken,
       `query ScfCatalog($after: String) {
-        products(first: 100, after: $after) {
+        products(first: 25, after: $after) {
           nodes { id title status descriptionHtml vendor productType onlineStoreUrl totalInventory
             featuredImage { url } priceRangeV2 { minVariantPrice { amount currencyCode } }
-            variants(first: 100) { nodes { id title sku price inventoryQuantity availableForSale selectedOptions { name value }
+            variants(first: 25) { nodes { id title sku price inventoryQuantity availableForSale selectedOptions { name value }
               inventoryItem { unitCost { amount currencyCode } } } pageInfo { hasNextPage endCursor } }
           }
           pageInfo { hasNextPage endCursor }
@@ -81,7 +81,8 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
     if (!data.products.pageInfo.hasNextPage) break;
     cursor = data.products.pageInfo.endCursor;
     if (!cursor) throw new Error("SHOPIFY_CATALOG_CURSOR_MISSING");
-    if (page === 9) throw new Error("SHOPIFY_CATALOG_PAGE_LIMIT_REACHED");
+    if (page === 39) throw new Error("SHOPIFY_CATALOG_PAGE_LIMIT_REACHED");
+    await new Promise(resolve => setTimeout(resolve, 250));
   }
   return products;
 }

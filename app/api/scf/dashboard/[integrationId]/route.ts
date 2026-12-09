@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { createFeedToken,hashFeedToken } from "@/lib/scf/feed";
 import { evaluateScfProduct } from "@/lib/scf/firewall";
 import { processScfJobs } from "@/lib/scf/enrichment";
+import { persistScfRuleSet } from "@/lib/scf/rules";
 export const runtime="nodejs";
 export const maxDuration=60;
 const settingsSchema=z.object({
@@ -23,6 +24,7 @@ export async function GET(_r:Request,{params}:{params:Promise<{integrationId:str
  const integration=await db.storeIntegration.findFirst({where:{id:integrationId,userId:user.id,platform:"SHOPIFY",status:{not:"DISCONNECTED"}},include:{store:true}});
  if(!integration)return NextResponse.json({error:"SHOPIFY_INTEGRATION_NOT_FOUND"},{status:404});
  const config=await db.scfFeedConfig.upsert({where:{storeIntegrationId:integrationId},create:{userId:user.id,storeIntegrationId:integrationId,storeName:integration.store.name||integration.shopDomain},update:{}});
+ await persistScfRuleSet(config);
  const [products,enrichment,queued,logs]=await Promise.all([
   db.scfProductSnapshot.findMany({where:{userId:user.id,storeIntegrationId:integrationId},orderBy:{title:"asc"},take:250}),
   db.scfEnrichedProduct.groupBy({by:["status"],where:{userId:user.id,storeIntegrationId:integrationId},_count:{_all:true}}),
@@ -43,7 +45,8 @@ export async function POST(request:Request,{params}:{params:Promise<{integration
  if(body.action==="save-settings"){
   const parsed=settingsSchema.safeParse(body.settings);if(!parsed.success)return NextResponse.json({error:"INVALID_SETTINGS",details:parsed.error.flatten()},{status:400});
   const s=parsed.data;
-  await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{storeCountry:s.storeCountry,targetCountries:s.targetCountries,coreSizes:s.coreSizes,minimumMarginPercent:s.minimumMarginPercent,maximumReturnRatePercent:s.maximumReturnRatePercent,coreSizeSuppressionPercent:s.coreSizeSuppressionPercent,slowMoverUnits30dThreshold:s.slowMoverUnits30dThreshold,defaultShippingCost:s.defaultShippingCost}});
+  const updated=await db.scfFeedConfig.update({where:{storeIntegrationId:integrationId},data:{storeCountry:s.storeCountry,targetCountries:s.targetCountries,coreSizes:s.coreSizes,minimumMarginPercent:s.minimumMarginPercent,maximumReturnRatePercent:s.maximumReturnRatePercent,coreSizeSuppressionPercent:s.coreSizeSuppressionPercent,slowMoverUnits30dThreshold:s.slowMoverUnits30dThreshold,defaultShippingCost:s.defaultShippingCost}});
+  await persistScfRuleSet(updated);
   return NextResponse.json({ok:true});
  }
  if(body.action==="rotate-feed-token"){

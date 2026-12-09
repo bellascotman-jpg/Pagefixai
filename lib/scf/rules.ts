@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 
 export async function persistScfRuleSet(config:{
  userId:string;storeIntegrationId:string;minimumMarginPercent:unknown;maximumReturnRatePercent:unknown;
@@ -14,8 +15,8 @@ export async function persistScfRuleSet(config:{
  for(const [ruleType,configuration] of rules) {
   await db.scfFirewallRule.upsert({
    where:{storeIntegrationId_ruleType:{storeIntegrationId:config.storeIntegrationId,ruleType}},
-   create:{userId:config.userId,storeIntegrationId:config.storeIntegrationId,ruleType,configuration},
-   update:{userId:config.userId,configuration,enabled:true},
+   create:{userId:config.userId,storeIntegrationId:config.storeIntegrationId,ruleType,configuration: configuration as Prisma.InputJsonValue},
+   update:{userId:config.userId,configuration: configuration as Prisma.InputJsonValue,enabled:true},
   });
  }
 }

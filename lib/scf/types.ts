@@ -16,6 +16,7 @@ export type ScfProduct = {
   externalId: string;
   title: string;
   status: string | null;
+  createdAt: string | null;
   description: string;
   vendor: string | null;
   productType: string | null;

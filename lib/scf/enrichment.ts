@@ -11,6 +11,17 @@ function stableStringify(value: unknown): string {
   const record = value as Record<string, unknown>;
   return "{" + Object.keys(record).filter(key => record[key] !== undefined).sort().map(key => JSON.stringify(key) + ":" + stableStringify(record[key])).join(",") + "}";
 }
+export function scfEnrichmentVariants(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0,30).map(item => {
+    const variant = item as { title?: unknown; selectedOptions?: unknown };
+    const selectedOptions = Array.isArray(variant.selectedOptions) ? variant.selectedOptions.map(option => {
+      const entry = option as { name?: unknown; value?: unknown };
+      return { name: typeof entry.name === "string" ? entry.name : "", value: typeof entry.value === "string" ? entry.value : "" };
+    }) : [];
+    return { title: typeof variant.title === "string" ? variant.title : "", selectedOptions };
+  });
+}
 export const scfProductFingerprint = (p: ProductInput) => createHash("sha256").update(stableStringify(p)).digest("hex");
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const stopWords = new Set(["with","from","that","this","your","their","they","them","into","over","under","and","the","for","are","can","use","used","product","products","suitable","designed"]);
@@ -68,7 +79,7 @@ async function enrich(product: ProductInput) {
   await db.scfEnrichedProduct.upsert({
     where: { storeIntegrationId_productExternalId: {storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId} },
     create: {userId:product.userId,storeIntegrationId:product.storeIntegrationId,productExternalId:product.externalId,sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
-    update: {sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?[]:["Source data did not support additional product claims."]},
+    update: {sourceFingerprint:scfProductFingerprint(product),...values,status:hasData?"COMPLETED":"NEEDS_REVIEW",model:MODEL,inputTokens,outputTokens,enrichedAt:new Date(),validationNotes:hasData?["Only outputs passing conservative source-term checks were retained; human review is still recommended."]:["Source data did not support additional product claims."]},
   });
 }
 

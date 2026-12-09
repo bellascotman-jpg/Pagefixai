@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { readShopifyCatalog } from "./shopify";
 import { evaluateScfProduct } from "./firewall";
 import { persistScfRuleSet } from "./rules";
@@ -27,11 +28,11 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
         create: { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, productStatus: p.status,
           description: p.description, vendor: p.vendor, productType: p.productType, productUrl: p.productUrl,
           imageUrl: p.imageUrl, price: p.price, currency: p.currency, inventoryQuantity: p.inventoryQuantity,
-          availability: p.availability, variants: p.variants, rawData: p.rawData as object, costOfGoods: importedCost },
+          availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue, rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, costOfGoods: importedCost },
         update: { title: p.title, productStatus: p.status, description: p.description, vendor: p.vendor, productType: p.productType,
           productUrl: p.productUrl, imageUrl: p.imageUrl, price: p.price, currency: p.currency,
-          inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: p.variants,
-          rawData: p.rawData as object, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
+          inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue,
+          rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
       });
       const enriched = await db.scfEnrichedProduct.findUnique({ where: { storeIntegrationId_productExternalId: { storeIntegrationId: integrationId, productExternalId: p.externalId } }, select: { status: true } });
       const decision = evaluateScfProduct(snapshot, config, enriched?.status === "COMPLETED");

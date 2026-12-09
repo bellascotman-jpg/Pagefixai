@@ -19,6 +19,15 @@ const robotsSnippet = [
 "Allow: /",
 "",
 "User-agent: Googlebot",
+"Allow: /",
+"",
+"User-agent: bingbot",
+"Allow: /",
+"",
+"User-agent: PerplexityBot",
+"Allow: /",
+"",
+"User-agent: Perplexity-User",
 "Allow: /"
 ].join("\n");
 const shopifyJsonLdSnippet = [

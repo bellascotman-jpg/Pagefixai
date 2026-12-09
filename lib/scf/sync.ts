@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { readShopifyCatalog, readShopifySalesMetrics } from "./shopify";
 import { evaluateScfProduct } from "./firewall";
 import { persistScfRuleSet } from "./rules";
-import { scfProductFingerprint } from "./enrichment";
+import { scfProductFingerprint, scfEnrichmentVariants } from "./enrichment";
 
 export async function syncScfCatalog(userId: string, integrationId: string, trigger = "manual") {
   const integration = await db.storeIntegration.findFirst({
@@ -56,7 +56,7 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
             inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: JSON.parse(JSON.stringify(p.variants)) as Prisma.InputJsonValue,
             rawData: JSON.parse(JSON.stringify(p.rawData ?? {})) as Prisma.InputJsonValue, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
         });
-        const enrichmentInput = { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, description: p.description, vendor: p.vendor, productType: p.productType, variants: p.variants };
+        const enrichmentInput = { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title, description: p.description, vendor: p.vendor, productType: p.productType, variants: scfEnrichmentVariants(p.variants) };
         const existingEnrichment = enrichmentMap.get(p.externalId);
         const needsEnrichment = !existingEnrichment || existingEnrichment.sourceFingerprint !== scfProductFingerprint(enrichmentInput);
         const decision = evaluateScfProduct(snapshot, config, existingEnrichment?.status === "COMPLETED");

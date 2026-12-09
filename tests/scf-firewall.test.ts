@@ -1,0 +1,36 @@
+import { describe,expect,it } from "vitest";
+import { evaluateScfProduct } from "@/lib/scf/firewall";
+const config={coreSizes:["M","L"],minimumMarginPercent:20,maximumReturnRatePercent:15,coreSizeSuppressionPercent:50,slowMoverUnits30dThreshold:2,defaultShippingCost:5};
+const base={price:100,costOfGoods:50,shippingCost:10,returnRatePercent:5,inventoryQuantity:8,availability:"in_stock",unitsSold30d:10,daysSinceLastSale:2,variants:[
+{id:"1",title:"Medium",sku:null,price:"100",inventoryQuantity:5,availableForSale:true,selectedOptions:[{name:"Size",value:"M"}],costOfGoods:"50"},
+{id:"2",title:"Large",sku:null,price:"100",inventoryQuantity:3,availableForSale:true,selectedOptions:[{name:"Size",value:"L"}],costOfGoods:"50"}
+]};
+describe("SCF profit and inventory firewall",()=>{
+ it("requires verified financial inputs before approving ads",()=>{
+  const result=evaluateScfProduct({...base,costOfGoods:null},config,false);
+  expect(result.status).toBe("NEEDS_REVIEW");
+  expect(result.eligible).toBe(false);
+ });
+ it("suppresses products below the configured contribution margin",()=>{
+  const result=evaluateScfProduct({...base,costOfGoods:80,shippingCost:10},config,false);
+  expect(result.status).toBe("SUPPRESSED");
+  expect(result.reasons.some(x=>x.includes("below the configured"))).toBe(true);
+ });
+ it("suppresses products with a broken core-size curve",()=>{
+  const variants=[base.variants[0],{...base.variants[1],availableForSale:false,inventoryQuantity:0}];
+  const result=evaluateScfProduct({...base,variants},config,false);
+  expect(result.status).toBe("SUPPRESSED");
+  expect(result.labels).toContain("broken_size_curve");
+ });
+ it("labels slow movers only when merchant sales data exists",()=>{
+  const result=evaluateScfProduct({...base,unitsSold30d:1},config,false);
+  expect(result.labels).toContain("slow_mover");
+  const unknown=evaluateScfProduct({...base,unitsSold30d:null},config,false);
+  expect(unknown.labels).not.toContain("slow_mover");
+ });
+ it("labels enriched products without changing their firewall eligibility",()=>{
+  const result=evaluateScfProduct(base,config,true);
+  expect(result.status).toBe("ELIGIBLE");
+  expect(result.labels).toContain("ai_enriched");
+ });
+});

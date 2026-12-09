@@ -20,16 +20,18 @@ export async function syncScfCatalog(userId: string, integrationId: string, trig
     await persistScfRuleSet(config);
     let eligible = 0, suppressed = 0;
     for (const p of products) {
+      const variantCosts = p.variants.map(v => v.costOfGoods).filter((v): v is string => v !== null);
+      const importedCost = variantCosts.length === p.variants.length && p.variants.length > 0 && p.variants.every(v => v.costCurrency === p.currency) && new Set(variantCosts).size === 1 ? variantCosts[0] : null;
       const snapshot = await db.scfProductSnapshot.upsert({
         where: { storeIntegrationId_externalId: { storeIntegrationId: integrationId, externalId: p.externalId } },
         create: { userId, storeIntegrationId: integrationId, externalId: p.externalId, title: p.title,
           description: p.description, vendor: p.vendor, productType: p.productType, productUrl: p.productUrl,
           imageUrl: p.imageUrl, price: p.price, currency: p.currency, inventoryQuantity: p.inventoryQuantity,
-          availability: p.availability, variants: p.variants, rawData: p.rawData as object, costOfGoods: p.variants.length && p.variants.every(v => v.costOfGoods !== null) ? p.variants.reduce((n,v) => n + Number(v.costOfGoods),0) / p.variants.length : null },
+          availability: p.availability, variants: p.variants, rawData: p.rawData as object, costOfGoods: importedCost },
         update: { title: p.title, description: p.description, vendor: p.vendor, productType: p.productType,
           productUrl: p.productUrl, imageUrl: p.imageUrl, price: p.price, currency: p.currency,
           inventoryQuantity: p.inventoryQuantity, availability: p.availability, variants: p.variants,
-          rawData: p.rawData as object, costOfGoods: p.variants.length && p.variants.every(v => v.costOfGoods !== null) ? p.variants.reduce((n,v) => n + Number(v.costOfGoods),0) / p.variants.length : null, lastSyncedAt: new Date() },
+          rawData: p.rawData as object, ...(importedCost !== null ? { costOfGoods: importedCost } : {}), lastSyncedAt: new Date() },
       });
       const enriched = await db.scfEnrichedProduct.findUnique({ where: { storeIntegrationId_productExternalId: { storeIntegrationId: integrationId, productExternalId: p.externalId } }, select: { status: true } });
       const decision = evaluateScfProduct(snapshot, config, enriched?.status === "COMPLETED");

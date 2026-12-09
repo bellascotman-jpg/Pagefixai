@@ -51,6 +51,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
       const variantNumericId=v.id.split("/").pop();
       if(variants.length&&variantNumericId)variantUrl.searchParams.set("variant",variantNumericId);
       const gtin=cleanGtin(v.barcode);
+      if(!gtin)continue;
       rows.push({
         item_id:v.id,
         title:(variants.length?p.title+" - "+v.title:p.title).slice(0,150),
@@ -71,7 +72,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         size:v.selectedOptions.find(o=>o.name.toLowerCase()==="size")?.value,
         color:v.selectedOptions.find(o=>o.name.toLowerCase()==="color")?.value,
         product_category:p.productType?.slice(0,250),
-        gtin:/^\d{8,14}$/.test(gtin)?gtin:undefined,
+        gtin,
         is_eligible_search:true,
         is_eligible_checkout:false,
       });
@@ -114,7 +115,7 @@ export async function buildPaidAdsRows(integrationId:string) {
         brand:p.vendor.slice(0,70),
         item_group_id:p.externalId,
         product_type:p.productType??"",
-        gtin:/^\d{8,14}$/.test(barcode)?barcode:"",
+        gtin:barcode,
         size:optionMap.size??"",
         color:optionMap.color??"",
         custom_labels:decision.labels,

@@ -2,3 +2,5 @@
 .scf-jsonld{margin-top:14px;padding:14px;border:1px solid #e8dce1;border-radius:10px;background:#fff}.scf-jsonld summary{cursor:pointer;font-size:12px;font-weight:800;color:#4a2732}.scf-jsonld p{font-size:12px;color:#806b72;line-height:1.6}.scf-jsonld pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;padding:12px;background:#f8f1f4;border-radius:8px;font-size:10px;line-height:1.6;color:#44202d}
 
 .scf-platform-grid a{display:inline-block;margin-top:9px;font-size:11px;font-weight:700;color:#8a2947;text-decoration:none}.scf-url-row>span{font-size:10px;font-weight:700;min-width:170px;color:#60414b}
+
+.scf-enrichment-review{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;background:#fbf7f8;border:1px solid #eee3e7;border-radius:9px}.scf-enrichment-review b{font-size:11px}.scf-enrichment-review p{margin:4px 0;font-size:11px;line-height:1.6;color:#60414b}.scf-enrichment-review small{font-size:10px;color:#8a6570}@media(max-width:650px){.scf-enrichment-review{display:grid}}

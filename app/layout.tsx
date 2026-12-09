@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import "./product-upgrade.css";
 import "./impact-upgrade.css";
 import "./store-intelligence.css";
 import "./premium-refresh.css";
 
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 const siteUrl = process.env.APP_URL || "https://pagefixai.vercel.app";
 
 export const metadata: Metadata = {
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className={inter.className}>{children}</body>
     </html>
   );
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import FindingFixAction from '@/components/finding-fix-action';
+import FindingCard from '@/components/finding-card';
 
 type Evidence = { id: string; type: string; source: string; location: string | null; content: string };
 type Finding = {
@@ -108,7 +109,7 @@ export default function FeatureAuditReport({ feature, audit, findings, questions
 
     <Block number="04" title="Cause">
       <div className="pf-evidence-head"><div><h3>Evidence behind the findings</h3><p>{evidenceCount} linked evidence reference(s) from this saved inspection.</p></div><Link href={`/dashboard/audits/${audit.id}`}>Full evidence record →</Link></div>
-      {allEvidence.length ? <div className="pf-evidence-list">{allEvidence.map((row, i) => <article key={row.evidence.id + row.finding.id + i}><div className="pf-chip-row"><span>{row.evidence.type.replaceAll('_', ' ')}</span><span>{row.finding.severity} severity</span><span>{row.evidence.source}</span></div><strong>{row.finding.title}</strong><blockquote>{row.evidence.content.slice(0, 600)}</blockquote><small>{row.evidence.location || 'Source location not recorded'}</small></article>)}</div> : <div className="pf-empty-inline">No evidence was linked directly to these findings. Open the full audit to inspect the captured evidence inventory; do not treat an unlinked recommendation as a verified cause.</div>}
+      {allEvidence.length ? <div className="pf-evidence-list">{sortedFindings.map(f => <FindingCard key={f.id} finding={f} baseUrl={audit.url} />)}</div> : <div className="pf-empty-inline">No evidence was linked directly to these findings. Open the full audit to inspect the captured evidence inventory; do not treat an unlinked recommendation as a verified cause.</div>}
     </Block>
 
     <Block number="05" title="Fix">

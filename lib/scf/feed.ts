@@ -56,17 +56,45 @@ export async function buildPaidAdsRows(integrationId:string) {
   const {config,products,enriched}=await loadContext(integrationId);
   const rows=[];
   for(const p of products) {
-    if(p.productStatus!=="ACTIVE") continue;
+    if(p.productStatus!=="ACTIVE" || !p.vendor || !p.productUrl || !httpsUrl(p.productUrl) || !p.imageUrl || !httpsUrl(p.imageUrl)) continue;
     const e=enriched.get(p.externalId);
     const decision=evaluateScfProduct(p,config,e?.status==="COMPLETED");
     if(!decision.eligible) continue;
     const variants=Array.isArray(p.variants)?p.variants as unknown as ScfVariant[]:[];
-    if(variants.length && variants.every(v=>!v.availableForSale || v.inventoryQuantity===0)) continue;
-    rows.push({id:p.externalId,title:p.title,description:p.description,url:p.productUrl,image_url:p.imageUrl,price:money(p.price,p.currency),availability:p.availability,custom_labels:decision.labels,custom_label_0:decision.labels[0]??"",custom_label_1:decision.labels[1]??"",custom_label_2:decision.labels[2]??"",custom_label_3:decision.labels[3]??"",custom_label_4:decision.labels[4]??"",margin_percent:decision.marginPercent});
+    const candidates=variants.length?variants:[{id:p.externalId,title:p.title,sku:null,price:String(p.price??""),inventoryQuantity:p.inventoryQuantity,availableForSale:true,selectedOptions:[],costOfGoods:null,costCurrency:null}];
+    for(const v of candidates) {
+      if(v.inventoryQuantity===null || v.inventoryQuantity<=0 || !v.availableForSale) continue;
+      const price=money(v.price??p.price,p.currency);
+      if(!price) continue;
+      const variantUrl=new URL(p.productUrl);
+      const variantNumericId=v.id.split("/").pop();
+      if(variants.length && variantNumericId) variantUrl.searchParams.set("variant",variantNumericId);
+      const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
+      rows.push({
+        id:v.id,title:variants.length?p.title+" - "+v.title:p.title,description:p.description||p.title,
+        url:variantUrl.toString(),image_url:p.imageUrl,price,availability:"in_stock",brand:p.vendor,
+        item_group_id:p.externalId,size:optionMap.size??"",color:optionMap.color??"",
+        custom_labels:decision.labels,custom_label_0:decision.labels[0]??"",custom_label_1:decision.labels[1]??"",
+        custom_label_2:decision.labels[2]??"",custom_label_3:decision.labels[3]??"",custom_label_4:decision.labels[4]??"",
+        margin_percent:decision.marginPercent,
+      });
+    }
   }
   return rows;
 }
 
+export async function toGoogleShoppingXml(integrationId:string) {
+  const {config}=await loadContext(integrationId);
+  const rows=await buildPaidAdsRows(integrationId);
+  const esc=(v:unknown)=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  const item=(r:typeof rows[number])=>{
+    const labels=[r.custom_label_0,r.custom_label_1,r.custom_label_2,r.custom_label_3,r.custom_label_4]
+      .map((value,index)=>value?"<g:custom_label_"+index+">"+esc(value)+"</g:custom_label_"+index+">":"").join("");
+    return "<item><g:id>"+esc(r.id)+"</g:id><g:item_group_id>"+esc(r.item_group_id)+"</g:item_group_id><g:title>"+esc(r.title)+"</g:title><g:description>"+esc(r.description)+"</g:description><g:link>"+esc(r.url)+"</g:link><g:image_link>"+esc(r.image_url)+"</g:image_link><g:availability>"+r.availability+"</g:availability><g:price>"+esc(r.price)+"</g:price><g:brand>"+esc(r.brand)+"</g:brand>"+(r.size?"<g:size>"+esc(r.size)+"</g:size>":"")+(r.color?"<g:color>"+esc(r.color)+"</g:color>":"")+labels+"</item>";
+  };
+  const home=rows[0]?.url??"https://"+config.storeIntegrationId;
+  return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>'+esc(config.storeName)+'</title><link>'+esc(home)+'</link><description>Products approved by the PageFixerAI profit and inventory firewall.</description>'+rows.map(item).join("")+'</channel></rss>';
+}
 export async function getDiscoveryKit(integrationId:string, token:string) {
   const {config,products}=await loadContext(integrationId);
   const urls=products.filter(p=>p.productStatus==="ACTIVE").map(p=>p.productUrl).filter((v):v is string=>Boolean(v&&httpsUrl(v)));

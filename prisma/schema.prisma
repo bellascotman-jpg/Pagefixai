@@ -868,6 +868,8 @@ enum ScfJobStatus {
   COMPLETED
   FAILED
   SKIPPED
+
+  @@map("scf_job_status")
 }
 
 model ScfFeedConfig {

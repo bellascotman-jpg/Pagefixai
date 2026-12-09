@@ -12,7 +12,7 @@ export function verifyFeedToken(token:string, expected:string|null) {
   return a.length===b.length && timingSafeEqual(a,b);
 }
 const httpsUrl = (value:string|null) => Boolean(value && /^https:\/\//i.test(value));
-const shopifyNumericId = (value:string) => { const id=value.split("/").pop()??""; return /^\\d+$/.test(id)?id:""; };
+const shopifyNumericId = (value:string) => { const id=value.split("/").pop()??""; return /^\d+$/.test(id)?id:""; };
 const cleanGtin = (value:string|null) => { const digits=(value??"").replace(/[ -]/g,""); if(!/^\d{8,14}$/.test(digits))return ""; const body=digits.slice(0,-1).split("").reverse(); const sum=body.reduce((total,digit,index)=>total+Number(digit)*(index%2===0?3:1),0); return (10-(sum%10))%10===Number(digits.slice(-1))?digits:""; };
 const money = (value:unknown,currency:string|null) => {
   const n=Number(value);

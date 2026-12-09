@@ -25,7 +25,7 @@ async function loadContext(integrationId:string) {
   const integration=await db.storeIntegration.findUnique({where:{id:integrationId},select:{shopDomain:true}});
   if(!integration)throw new Error("SCF_STORE_NOT_FOUND");
   const products=await db.scfProductSnapshot.findMany({where:{storeIntegrationId:integrationId},orderBy:{title:"asc"}});
-  const enrichments=await db.scfEnrichedProduct.findMany({where:{storeIntegrationId:integrationId,status:"COMPLETED"}});
+  const enrichments=await db.scfEnrichedProduct.findMany({where:{storeIntegrationId:integrationId,status:"COMPLETED",approvedForFeeds:true}});
   return {config,products,integration,enriched:new Map(enrichments.map(e=>[e.productExternalId,e]))};
 }
 const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));

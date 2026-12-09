@@ -10,6 +10,7 @@ type Config = {
 };
 type Product = {
   productStatus?: string | null;
+  productCreatedAt?: Date | string | null;
   price: unknown; costOfGoods: unknown; shippingCost: unknown; returnRatePercent: unknown; currency?: string | null;
   inventoryQuantity: number | null; availability: string; variants: unknown; unitsSold30d?: number | null; daysSinceLastSale?: number | null;
 };
@@ -70,8 +71,9 @@ export function evaluateScfProduct(product: Product, config: Config, enriched = 
     needsReview = true; reasons.push("Variant-level inventory is unavailable for the configured size-curve rule.");
   }
   const slowMoverThreshold = numberOrNull(config.slowMoverUnits30dThreshold) ?? 2;
-  if (product.unitsSold30d !== null && product.unitsSold30d !== undefined && product.unitsSold30d <= slowMoverThreshold) labels.push("slow_mover");
-  if (product.daysSinceLastSale !== null && product.daysSinceLastSale !== undefined && product.daysSinceLastSale >= 30) labels.push("slow_mover");
+  const productAgeDays = product.productCreatedAt ? Math.floor((Date.now() - new Date(product.productCreatedAt).getTime()) / (24 * 60 * 60 * 1000)) : 0;
+  if (productAgeDays >= 30 && product.unitsSold30d !== null && product.unitsSold30d !== undefined && product.unitsSold30d <= slowMoverThreshold) labels.push("slow_mover");
+  if (productAgeDays >= 30 && product.daysSinceLastSale !== null && product.daysSinceLastSale !== undefined && product.daysSinceLastSale >= 30) labels.push("slow_mover");
   if (enriched) labels.push("ai_enriched");
 
   const hardSuppression = reasons.some(r => r === "Product is not active in the Shopify storefront." || r.includes("below the configured") || r.includes("exceeds the configured") || r === "The product is out of stock." || r.includes("core-size variants are unavailable"));

@@ -938,6 +938,8 @@ model ScfEnrichedProduct {
   aiCompatibilityNotes String?
   aiComparisonSummary  String?
   status               String   @default("PENDING")
+  approvedForFeeds      Boolean  @default(false)
+  approvedAt            DateTime?
   validationNotes      String[] @default([])
   model                String?
   inputTokens          Int      @default(0)

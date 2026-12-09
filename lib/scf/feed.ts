@@ -43,7 +43,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
       rows.push({
         item_id:v.id,title:variants.length ? p.title+" - "+v.title : p.title,description,url:p.productUrl,
         brand:p.vendor || config.storeName,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
-        target_countries:config.targetCountries,store_country:config.storeCountry,group_id:p.externalId,
+        target_countries:config.targetCountries,store_country:config.storeCountry!,group_id:p.externalId,
         listing_has_variations:variants.length>1,variant_dict:variants.length?options(v):undefined,
         is_eligible_search:true,custom_label_0:e?"ai_enriched":undefined,
       });

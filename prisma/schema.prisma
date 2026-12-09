@@ -891,6 +891,7 @@ model ScfFeedConfig {
   updatedAt                  DateTime @updatedAt
 
   @@index([userId, updatedAt])
+  @@map("scf_feed_configs")
 }
 
 model ScfProductSnapshot {
@@ -924,6 +925,7 @@ model ScfProductSnapshot {
   @@unique([storeIntegrationId, externalId])
   @@index([userId, storeIntegrationId, availability])
   @@index([storeIntegrationId, updatedAt])
+  @@map("scf_product_snapshots")
 }
 
 model ScfEnrichedProduct {
@@ -950,6 +952,7 @@ model ScfEnrichedProduct {
 
   @@unique([storeIntegrationId, productExternalId])
   @@index([userId, storeIntegrationId, status])
+  @@map("scf_enriched_products")
 }
 
 model ScfFirewallRule {
@@ -964,6 +967,7 @@ model ScfFirewallRule {
 
   @@unique([storeIntegrationId, ruleType])
   @@index([userId, storeIntegrationId, enabled])
+  @@map("scf_firewall_rules")
 }
 
 model ScfFeedSyncLog {
@@ -981,6 +985,7 @@ model ScfFeedSyncLog {
   completedAt        DateTime?
 
   @@index([userId, storeIntegrationId, startedAt])
+  @@map("scf_feed_sync_logs")
 }
 
 model ScfJob {
@@ -1002,6 +1007,7 @@ model ScfJob {
   @@index([status, availableAt, createdAt])
   @@index([userId, storeIntegrationId, status])
   @@unique([storeIntegrationId, productExternalId, jobType, status])
+  @@map("scf_jobs")
 }
 
 model ScfAiUsage {
@@ -1016,4 +1022,5 @@ model ScfAiUsage {
 
   @@index([userId, createdAt])
   @@index([storeIntegrationId, createdAt])
+  @@map("scf_ai_usage")
 }

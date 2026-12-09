@@ -70,10 +70,10 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         variant_dict:variants.length?options(v):undefined,
         size:v.selectedOptions.find(o=>o.name.toLowerCase()==="size")?.value,
         color:v.selectedOptions.find(o=>o.name.toLowerCase()==="color")?.value,
+        product_category:p.productType?.slice(0,250),
         gtin:/^\d{8,14}$/.test(gtin)?gtin:undefined,
         is_eligible_search:true,
         is_eligible_checkout:false,
-        custom_label_0:e?"ai_enriched":undefined,
       });
     }
   }

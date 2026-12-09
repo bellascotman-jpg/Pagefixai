@@ -13,6 +13,7 @@ export type ScfVariant = {
 export type ScfProduct = {
   externalId: string;
   title: string;
+  status: string | null;
   description: string;
   vendor: string | null;
   productType: string | null;

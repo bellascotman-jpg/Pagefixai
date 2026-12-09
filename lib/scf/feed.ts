@@ -34,7 +34,7 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
     const enrichmentText=e?[...e.aiUseCases,e.aiTargetPersona,e.aiProblemSolved,e.aiCompatibilityNotes,e.aiComparisonSummary].filter(Boolean).join(". "):"";
     const description=((p.description || p.title)+(enrichmentText?" "+enrichmentText:"")).slice(0,5000);
     const variants=Array.isArray(p.variants) ? p.variants as unknown as ScfVariant[] : [];
-    const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null}];
+    const candidates=variants.length ? variants : [{id:p.externalId,title:p.title,sku:null,price:String(p.price),inventoryQuantity:p.inventoryQuantity,availableForSale:p.availability!=="out_of_stock",selectedOptions:[],costOfGoods:null,costCurrency:null}];
     for(const v of candidates) {
       const price=money(v.price ?? p.price,p.currency); if(!price) continue;
       const availability=v.inventoryQuantity===null ? "unknown" : v.inventoryQuantity>0 && v.availableForSale ? "in_stock" : v.availableForSale ? "unknown" : "out_of_stock";

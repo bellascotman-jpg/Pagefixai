@@ -3,7 +3,7 @@ import { validateAuditUrl } from "@/lib/audit/ssrf";
 import type { ScfProduct, ScfVariant } from "./types";
 
 type ShopifyPage = { products: { nodes: Array<{
-  id: string; title: string; descriptionHtml: string | null; vendor: string | null; productType: string | null;
+  id: string; title: string; status: string; descriptionHtml: string | null; vendor: string | null; productType: string | null;
   onlineStoreUrl: string | null; totalInventory: number | null; featuredImage: { url: string } | null;
   priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } | null;
   variants: { nodes: Array<{ id: string; title: string; sku: string | null; price: string;
@@ -39,7 +39,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
     const data = await queryShopify<ShopifyPage>(integration.shopDomain, credentials.accessToken,
       `query ScfCatalog($after: String) {
         products(first: 100, after: $after) {
-          nodes { id title descriptionHtml vendor productType onlineStoreUrl totalInventory
+          nodes { id title status descriptionHtml vendor productType onlineStoreUrl totalInventory
             featuredImage { url } priceRangeV2 { minVariantPrice { amount currencyCode } }
             variants(first: 100) { nodes { id title sku price inventoryQuantity availableForSale selectedOptions { name value }
               inventoryItem { unitCost { amount currencyCode } } } pageInfo { hasNextPage endCursor } }
@@ -71,7 +71,7 @@ export async function readShopifyCatalog(integration: { shopDomain: string; encr
       const price = p.priceRangeV2?.minVariantPrice.amount ?? null;
       const inventory = p.totalInventory ?? (variants.length && variants.every(v => v.inventoryQuantity !== null) ? variants.reduce((total,v) => total + (v.inventoryQuantity ?? 0),0) : null);
       products.push({
-        externalId: p.id, title: p.title, description: plainText(p.descriptionHtml), vendor: p.vendor,
+        externalId: p.id, title: p.title, status: p.status, description: plainText(p.descriptionHtml), vendor: p.vendor,
         productType: p.productType, productUrl: p.onlineStoreUrl, imageUrl: p.featuredImage?.url ?? null,
         price, currency, inventoryQuantity: inventory,
         availability: inventory === null ? "unknown" : inventory > 0 ? "in_stock" : "out_of_stock",

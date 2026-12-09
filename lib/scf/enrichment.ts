@@ -5,7 +5,13 @@ export type ProductInput = { userId: string; storeIntegrationId: string; externa
 const MAX_TOKENS_PER_DAY = Math.max(3000, Number(process.env.SCF_DAILY_TOKEN_LIMIT || 30000));
 const MAX_JOBS_PER_RUN = Math.min(2, Math.max(1, Number(process.env.SCF_JOBS_PER_RUN || 2)));
 const MODEL = process.env.SCF_OPENAI_MODEL || "gpt-4.1-mini";
-export const scfProductFingerprint = (p: ProductInput) => createHash("sha256").update(JSON.stringify(p)).digest("hex");
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
+  const record = value as Record<string, unknown>;
+  return "{" + Object.keys(record).filter(key => record[key] !== undefined).sort().map(key => JSON.stringify(key) + ":" + stableStringify(record[key])).join(",") + "}";
+}
+export const scfProductFingerprint = (p: ProductInput) => createHash("sha256").update(stableStringify(p)).digest("hex");
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const stopWords = new Set(["with","from","that","this","your","their","they","them","into","over","under","and","the","for","are","can","use","used","product","products","suitable","designed"]);
 function groundedClaim(value: unknown, sourceText: string, max: number) {

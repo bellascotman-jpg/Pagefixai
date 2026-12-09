@@ -899,6 +899,7 @@ model ScfProductSnapshot {
   storeIntegrationId String
   externalId         String
   title              String
+  productStatus      String?
   description        String?  @db.Text
   vendor             String?
   productType        String?

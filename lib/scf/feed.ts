@@ -68,7 +68,7 @@ export async function buildPaidAdsRows(integrationId:string) {
       if(v.inventoryQuantity===null || v.inventoryQuantity<=0 || !v.availableForSale) continue;
       const price=money(v.price??p.price,p.currency);
       if(!price) continue;
-      const variantUrl=new URL(p.productUrl);
+      const variantUrl=new URL(p.productUrl!);
       const variantNumericId=v.id.split("/").pop();
       if(variants.length && variantNumericId) variantUrl.searchParams.set("variant",variantNumericId);
       const optionMap=Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));

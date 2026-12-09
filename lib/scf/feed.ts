@@ -27,7 +27,7 @@ async function loadContext(integrationId:string) {
   const enrichments=await db.scfEnrichedProduct.findMany({where:{storeIntegrationId:integrationId,status:"COMPLETED"}});
   return {config,products,integration,enriched:new Map(enrichments.map(e=>[e.productExternalId,e]))};
 }
-const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name,o.value]));
+const options = (v:ScfVariant) => Object.fromEntries(v.selectedOptions.map(o=>[o.name.toLowerCase(),o.value]));
 
 export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRow[]> {
   const {config,products,integration,enriched}=await loadContext(integrationId);
@@ -48,7 +48,8 @@ export async function buildDiscoveryRows(integrationId:string):Promise<ScfFeedRo
         item_id:v.id,title:variants.length ? p.title+" - "+v.title : p.title,description,url:p.productUrl!,
         brand:p.vendor,seller_name:config.storeName,image_url:p.imageUrl,availability,price,
         target_countries:config.targetCountries,store_country:config.storeCountry!,group_id:p.externalId,
-        listing_has_variations:variants.length>1,variant_dict:variants.length?options(v):undefined,
+        listing_has_variations:variants.length>1,item_group_title:variants.length?p.title:undefined,variant_dict:variants.length?options(v):undefined,
+        size:v.selectedOptions.find(o=>o.name.toLowerCase()==="size")?.value,color:v.selectedOptions.find(o=>o.name.toLowerCase()==="color")?.value,
         gtin:v.barcode && /^\\d{8,14}$/.test(v.barcode.replace(/[ -]/g,"")) ? v.barcode.replace(/[ -]/g,"") : undefined,
         is_eligible_search:true,is_eligible_checkout:false,custom_label_0:e?"ai_enriched":undefined,
       });

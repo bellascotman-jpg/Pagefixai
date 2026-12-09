@@ -80,6 +80,8 @@ export async function processScfJobs(userId?: string, storeIntegrationId?: strin
         await db.scfJob.update({where:{id:job.id},data:{status:"SKIPPED",completedAt:new Date()}}); skipped++; continue;
       }
       await enrich(input);
+      const latestSync = await db.scfFeedSyncLog.findFirst({where:{userId:job.userId,storeIntegrationId:job.storeIntegrationId,status:"COMPLETED"},orderBy:{startedAt:"desc"},select:{id:true}});
+      if (latestSync) await db.scfFeedSyncLog.update({where:{id:latestSync.id},data:{productsEnriched:{increment:1}}});
       await db.scfJob.update({where:{id:job.id},data:{status:"COMPLETED",completedAt:new Date(),errorCode:null}}); completed++;
     } catch (error) {
       const code = error instanceof Error ? error.message.slice(0,120) : "SCF_JOB_FAILED";

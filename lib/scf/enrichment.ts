@@ -53,8 +53,8 @@ async function enrich(product: ProductInput) {
   });
 }
 
-export async function processScfJobs() {
-  const jobs = await db.scfJob.findMany({where:{status:"QUEUED",availableAt:{lte:new Date()}},orderBy:{createdAt:"asc"},take:MAX_JOBS_PER_RUN});
+export async function processScfJobs(userId?: string, storeIntegrationId?: string) {
+  const jobs = await db.scfJob.findMany({where:{status:"QUEUED",availableAt:{lte:new Date()},...(userId?{userId}:{}),...(storeIntegrationId?{storeIntegrationId}:{})},orderBy:{createdAt:"asc"},take:MAX_JOBS_PER_RUN});
   let completed=0, failed=0, skipped=0;
   for (const job of jobs) {
     await db.scfJob.update({where:{id:job.id},data:{status:"RUNNING",startedAt:new Date(),attempts:{increment:1}}});

@@ -884,6 +884,7 @@ model ScfFeedConfig {
   minimumMarginPercent       Decimal  @default(20) @db.Decimal(6, 2)
   maximumReturnRatePercent   Decimal  @default(20) @db.Decimal(6, 2)
   coreSizeSuppressionPercent Decimal  @default(50) @db.Decimal(6, 2)
+  slowMoverUnits30dThreshold Int      @default(2)
   defaultShippingCost        Decimal? @db.Decimal(12, 2)
   currency                   String?
   createdAt                  DateTime @default(now())
@@ -912,6 +913,8 @@ model ScfProductSnapshot {
   costOfGoods        Decimal? @db.Decimal(12, 2)
   shippingCost       Decimal? @db.Decimal(12, 2)
   returnRatePercent  Decimal? @db.Decimal(6, 2)
+  unitsSold30d       Int?
+  daysSinceLastSale  Int?
   lastSyncedAt       DateTime @default(now())
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

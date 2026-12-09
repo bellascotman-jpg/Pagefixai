@@ -45,9 +45,10 @@ async function enrich(product: ProductInput) {
     signal: AbortSignal.timeout(45000),
   });
   if (!response.ok) throw new Error("SCF_AI_PROVIDER_HTTP_" + response.status);
-  const payload = await response.json() as { output_text?: string; usage?: { input_tokens?: number; output_tokens?: number } };
-  if (!payload.output_text) throw new Error("SCF_AI_EMPTY_RESPONSE");
-  const parsed = JSON.parse(payload.output_text) as Record<string, unknown>;
+  const payload = await response.json() as { output_text?: string; output?: { content?: { type?: string; text?: string }[] }[]; usage?: { input_tokens?: number; output_tokens?: number } };
+  const outputText = payload.output_text ?? payload.output?.flatMap(item => item.content ?? []).filter(part => part.type === "output_text" && typeof part.text === "string").map(part => part.text).join("");
+  if (!outputText) throw new Error("SCF_AI_EMPTY_RESPONSE");
+  const parsed = JSON.parse(outputText) as Record<string, unknown>;
   const inputTokens = payload.usage?.input_tokens ?? 0, outputTokens = payload.usage?.output_tokens ?? 0;
   if (usedTokens + inputTokens + outputTokens > MAX_TOKENS_PER_DAY) throw new Error("SCF_DAILY_TOKEN_BUDGET_EXHAUSTED");
   const useCases = Array.isArray(parsed.ai_use_cases) ? parsed.ai_use_cases.filter((v): v is string => typeof v === "string").slice(0,5).map(v => v.slice(0,180)) : [];

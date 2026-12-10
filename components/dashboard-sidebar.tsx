@@ -13,6 +13,7 @@ const groups: Group[] = [
     { href: '/dashboard', label: 'Overview', icon: 'home', exact: true },
     { href: '/dashboard/audits', label: 'Audit history', icon: 'history' },
     { href: '/dashboard/reports', label: 'Reports', icon: 'file' },
+    { href: '/dashboard/commerce-feed-firewall', label: 'AI Commerce Feed & Firewall', icon: 'package' },
   ]},
   { label: 'DIAGNOSE', descriptor: 'Find what makes buyers hesitate', tone: 'diagnose', items: [
     { href: '/dashboard/intelligence/buyer-decisions', label: 'Buyer decisions', icon: 'message' },
@@ -44,7 +45,6 @@ const groups: Group[] = [
     { href: '/dashboard/referrals', label: 'Referrals & affiliate', icon: 'gift' },
     { href: '/dashboard/intelligence/workspaces', label: 'Seller & agency workspaces', icon: 'briefcase' },
     { href: '/dashboard/intelligence/integrations', label: 'Integrations', icon: 'plug' },
-    { href: '/dashboard/commerce-feed-firewall', label: 'AI Commerce Feed & Firewall', icon: 'package' },
   ]},
 ];
 
@@ -144,6 +144,6 @@ export default function DashboardSidebar({ isFounder = false, usedUnits = 0, inc
       </div>
       <div className="sidebar-bottom"><p>Evidence first. Fix what you can verify.</p></div>
     </aside>
-    <Link href="/dashboard/ai-help" className="pagefix-assistant-float" aria-label="Open PageFix AI assistant"><SidebarIcon name="sparkles" /><span>Ask PageFix AI</span></Link>
+    <Link href="/dashboard/ai-help" className="pagefix-assistant-float" aria-label="Open PageFix AI assistant"><SidebarIcon name="sparkles" /><span>Ask PageFixerAI</span></Link>
   </>;
 }

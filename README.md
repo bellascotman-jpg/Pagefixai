@@ -1,8 +1,8 @@
-# PageFix AI
+# PageFixerAI
 
 **Find what's breaking the customer journey.**
 
-PageFix AI is an evidence-led website diagnostics product for ecommerce pages, product pages and landing pages. It captures browser-visible evidence, runs deterministic checks, prioritizes supported findings and provides practical remediation guidance.
+PageFixerAI is an evidence-led website diagnostics product for ecommerce pages, product pages and landing pages. It captures browser-visible evidence, runs deterministic checks, prioritizes supported findings and provides practical remediation guidance.
 
 ## Product principles
 

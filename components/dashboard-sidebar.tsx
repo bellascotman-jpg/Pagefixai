@@ -144,6 +144,6 @@ export default function DashboardSidebar({ isFounder = false, usedUnits = 0, inc
       </div>
       <div className="sidebar-bottom"><p>Evidence first. Fix what you can verify.</p></div>
     </aside>
-    <Link href="/dashboard/ai-help" className="pagefix-assistant-float" aria-label="Open PageFix AI assistant"><SidebarIcon name="sparkles" /><span>Ask PageFixerAI</span></Link>
+    <Link href="/dashboard/ai-help" className="pagefix-assistant-float" aria-label="Open PageFixerAI assistant"><SidebarIcon name="sparkles" /><span>Ask PageFixerAI</span></Link>
   </>;
 }

@@ -39,7 +39,7 @@ export async function GET() {
   const healthy = database === "ok";
   return NextResponse.json({
     status: healthy ? "ok" : "degraded",
-    service: "pagefix-ai",
+    service: "pagefixer-ai",
     checks: {
       database,
       databaseUrlConfigured: Boolean(databaseSource),

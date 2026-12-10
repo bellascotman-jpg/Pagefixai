@@ -12,22 +12,22 @@ const siteUrl = process.env.APP_URL || "https://pagefixai.vercel.app";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "PageFix AI — Evidence-led website diagnostics",
-    template: "%s | PageFix AI",
+    default: "PageFixerAI — Evidence-led website diagnostics",
+    template: "%s | PageFixerAI",
   },
   description: "Inspect public product pages and landing pages, find evidence-backed website issues, prioritize practical fixes and verify changes.",
-  applicationName: "PageFix AI",
+  applicationName: "PageFixerAI",
   category: "technology",
   openGraph: {
     type: "website",
-    siteName: "PageFix AI",
-    title: "PageFix AI — Find what's breaking the customer journey",
+    siteName: "PageFixerAI",
+    title: "PageFixerAI — Find what's breaking the customer journey",
     description: "Evidence-led website diagnostics with practical, verifiable fixes.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PageFix AI — Evidence-led website diagnostics",
+    title: "PageFixerAI — Evidence-led website diagnostics",
     description: "Inspect public pages, understand observable friction and prioritize practical fixes.",
   },
   robots: {

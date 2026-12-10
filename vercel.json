@@ -3,6 +3,10 @@
     {
       "path": "/api/integrations/stores/sync",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/scf/jobs/process",
+      "schedule": "15 8 * * *"
     }
   ]
 }

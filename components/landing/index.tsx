@@ -5,7 +5,7 @@ import { SidebarNav } from "./sidebar-nav";
 const solutionItems = [
   "Product Page Intelligence", "Buyer Objection Intelligence", "Commerce Friction Intelligence",
   "Message Match", "Fix Intelligence", "Verification & Rechecks",
-  "Ads Optimization", "Ad Creative", "Copywriting", "Customer Journey",
+  "Ads Optimization", "Ad Creative", "Copywriting", "Customer Journey", "AI Catalog Discovery & Profit Firewall",
 ];
 const integrationItems = ["Shopify", "WooCommerce", "Google Ads", "Meta Ads", "TikTok Ads", "GA4", "Klaviyo", "Search Console"];
 const capabilities = [
@@ -15,6 +15,7 @@ const capabilities = [
   { number: "04", title: "Message Match", body: "Compare a supplied campaign promise with the landing page content to identify wording or offer mismatches that deserve review." },
   { number: "05", title: "Fix Intelligence", body: "Turn supported findings into specific remediation steps and optional copy suggestions, without inventing customer data or outcomes." },
   { number: "06", title: "Verification & Rechecks", body: "Inspect the page again after a change and compare the new observation with the prior audit instead of silently overwriting history." },
+  { number: "07", title: "AI Catalog Discovery & Profit Firewall", body: "Prepare approved product facts for machine-readable discovery feeds and keep low-margin, high-return or core-size-constrained products out of paid-ad feeds without unpublishing them from your store. Requires a connected Shopify catalog and merchant review." },
 ];
 const proofItems = [
   { label: "01 / OBSERVED", title: "What the page shows", body: "Captured titles, headings, visible copy, links, product details and page elements—subject to what the website allows the inspection to access.", tag: "Report label: Directly Observed Evidence" },
@@ -46,6 +47,7 @@ const system = [
   ["10", "Integrations & Controlled Actions", "Build toward authorised read-only commerce and analytics connections first, followed by approved changes only where permissions and rollback support exist.", ["Seller-authorised data access", "Least-privilege permissions", "Approval and audit logging"]],
   ["11", "Seller, Team & Agency Workspaces", "Keep the individual seller experience simple while supporting multiple products, collaborators and client-separated workspaces.", ["Seller-first core workflow", "Multi-client agency structure", "Role-based access as supported"]],
   ["12", "Governance & Measurement", "Protect trust with access controls, activity history, evidence provenance and outcome measurement only when reliable data is available.", ["Finding and change audit trail", "Data provenance and privacy controls", "Experimentation as a later-stage capability"]],
+  ["13", "AI Catalog Discovery & Profit Firewall", "Enrich approved product facts for structured machine-readable catalogs, and apply seller-defined margin, return-rate, stock and size-curve rules to paid-ad eligibility. Storefront listings remain untouched.", ["JSON, JSONL and XML catalog feeds", "Merchant approval before AI claims are published", "Paid-ad suppression without storefront delisting"]],
 ] as const;
 
 function Mark({ children }: { children: React.ReactNode }) {
@@ -75,7 +77,7 @@ export function Hero() {
       <div className="pfx-hero-copy">
         <div className="pfx-eyebrow"><i /> COMMERCE INTELLIGENCE & REMEDIATION</div>
         <h1>Find what’s holding your store back. <em>Fix it. Verify it.</em></h1>
-        <p className="pfx-lead">PageFix AI inspects product pages, offers, landing pages and advertising-to-page journeys. It shows sellers evidence-backed problems, explains buyer-facing risks, gives practical fixes and helps verify what changed.</p>
+        <p className="pfx-lead">PageFixerAI inspects product pages, offers, landing pages and advertising-to-page journeys. It shows sellers evidence-backed problems, explains buyer-facing risks, gives practical fixes and helps verify what changed.</p>
         <div className="pfx-actions"><Link className="pfx-btn pfx-btn-red" href="/auth">Create your workspace <span>→</span></Link><Link className="pfx-btn pfx-btn-outline" href="/pricing">Explore plans</Link></div>
         <div className="pfx-honesty"><Mark>✓</Mark><p><b>Evidence before opinions.</b><br/>No fabricated analytics, reviews, conversion lifts or customer behaviour.</p></div>
       </div>
@@ -204,7 +206,7 @@ export function FinalCta() {
 }
 
 export function Footer() {
-  return <footer className="pfx-footer"><div className="pfx-footer-top"><Brand className="pfx-footer-brand" /><p>Evidence-led website diagnostics. Clear limits. Practical fixes.</p></div><nav aria-label="Footer navigation"><Link href="/pricing">Pricing</Link><Link href="/compare">Compare tools</Link><Link href="/blog">Blog</Link><Link href="/resources">Resources</Link><Link href="/partners/affiliate">Affiliate program</Link><Link href="/referrals">Referral program</Link><Link href="/methodology">Evidence standard</Link><Link href="/privacy">Privacy</Link><Link href="/security">Security</Link><Link href="/auth">Account</Link><a href="mailto:wisdomfrankceo@gmail.com">Contact</a></nav><small>© {new Date().getFullYear()} PageFix AI. Audit findings describe observable evidence and do not guarantee commercial outcomes.</small></footer>;
+  return <footer className="pfx-footer"><div className="pfx-footer-top"><Brand className="pfx-footer-brand" /><p>Evidence-led website diagnostics. Clear limits. Practical fixes.</p></div><nav aria-label="Footer navigation"><Link href="/pricing">Pricing</Link><Link href="/compare">Compare tools</Link><Link href="/blog">Blog</Link><Link href="/resources">Resources</Link><Link href="/partners/affiliate">Affiliate program</Link><Link href="/referrals">Referral program</Link><Link href="/methodology">Evidence standard</Link><Link href="/privacy">Privacy</Link><Link href="/security">Security</Link><Link href="/auth">Account</Link><a href="mailto:wisdomfrankceo@gmail.com">Contact</a></nav><small>© {new Date().getFullYear()} PageFixerAI. Audit findings describe observable evidence and do not guarantee commercial outcomes.</small></footer>;
 }
 
 export default function LandingPage() {

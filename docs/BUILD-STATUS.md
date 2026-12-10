@@ -1,4 +1,4 @@
-# PageFix AI — Build and Verification Status
+# PageFixerAI — Build and Verification Status
 
 The full product scope and acceptance criteria live in [PRODUCT-ROADMAP.md](./PRODUCT-ROADMAP.md). That roadmap is the source of truth for every phase.
 

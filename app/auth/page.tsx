@@ -78,7 +78,7 @@ export default function AuthPage() {
     <div className="auth-aside">
       <Brand className="auth-brand auth-brand-inverse" />
       <div className="auth-aside-copy"><div className="eyebrow eyebrow-light">EVIDENCE BEFORE OPINIONS</div><h2>Find the issue.<br/>Understand the why.<br/><span>Verify the fix.</span></h2><p>Practical website diagnostics for teams who need clear evidence, not invented metrics or generic recommendations.</p><div className="auth-assurance"><span>✓</span> Findings grounded in captured page evidence</div><div className="auth-assurance"><span>✓</span> Clear limits around private business data</div><div className="auth-assurance"><span>✓</span> Rechecks that preserve audit history</div></div>
-      <div className="auth-aside-foot">PageFix AI · Website diagnostics with honest limits</div>
+      <div className="auth-aside-foot">PageFixerAI · Website diagnostics with honest limits</div>
     </div>
     <section className="auth-panel">
       <div className="auth-card">
@@ -98,9 +98,9 @@ export default function AuthPage() {
           {error && <div className="error-box" role="alert"><strong>{mode === 'signup' ? 'Account creation failed' : 'Sign-in failed'}</strong><p style={{margin:'5px 0 0'}}>{error}</p></div>}
           <button className="primary-button auth-submit" disabled={loading}>{loading ? 'Please wait…' : mode === 'signup' ? 'Create account →' : 'Sign in →'}</button>
         </form>
-        <div className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to PageFix AI?'} <button onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); }} type="button">{mode === 'signup' ? 'Sign in' : 'Create account'}</button></div>
+        <div className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to PageFixerAI?'} <button onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); }} type="button">{mode === 'signup' ? 'Sign in' : 'Create account'}</button></div>
         {mode === 'login' && <Link className="auth-forgot" href="/auth/forgot-password">Forgot your password?</Link>}
-        <p className="auth-legal">By continuing, you agree to use PageFix only on websites you are authorized to inspect. Read our <Link href="/privacy">Privacy notice</Link> and <Link href="/security">Security practices</Link>.</p>
+        <p className="auth-legal">By continuing, you agree to use PageFixerAI only on websites you are authorized to inspect. Read our <Link href="/privacy">Privacy notice</Link> and <Link href="/security">Security practices</Link>.</p>
       </div>
     </section>
   </main>;
